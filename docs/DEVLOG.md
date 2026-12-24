@@ -30,8 +30,8 @@ a ladder against the hero tree, stone wall and hills.
 Three more orchards past the stone wall, sawtooth-paced after
 The Keeper's Round spike: The Long Rows (IV, a longer rest beat —
 quota 5, one bruise forgiven, par 29), The Amber Rows (V, quota
-7, no bruising, par 43) and The Dusk Rows (VI, quota 8, no
-bruising, par 48, dusk 58). Every quota from IV on forces at
+7, no bruising, par 43, dusk 54) and The Dusk Rows (VI, quota 8, no
+bruising, par 48, dusk 62). Every quota from IV on forces at
 least two return trips and is never a crate multiple, so
 never-unload-early keeps failing; grids grow to 9x6.
 
@@ -61,3 +61,8 @@ never-unload-early keeps failing; grids grow to 9x6.
   canopies fade when the keeper stands behind them, a bobbing
   gold arrow joins the pick ring, VI dusk eased 54 -> 58 and
   its hint now teaches the wave direction.
+
+- Second playtest: readability GO (colour/arrow/canopy fade),
+  final wave still 1-2 moves short of a clean clear and the
+  ground ring read as a keeper marker. Ring removed (arrow
+  only), dusk eased V 50 -> 54 and VI 58 -> 62.
