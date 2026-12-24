@@ -34,8 +34,8 @@ Every refusal is named and free.
 | II | The Blush Rows | 4 gold | 16 | 22 |
 | III | The Keeper's Round | 5 gold, no bruising | 24 | 31 |
 | IV | The Long Rows | 5 gold | 29 | 37 |
-| V | The Amber Rows | 7 gold, no bruising | 43 | 50 |
-| VI | The Dusk Rows | 8 gold, no bruising | 48 | 58 |
+| V | The Amber Rows | 7 gold, no bruising | 43 | 54 |
+| VI | The Dusk Rows | 8 gold, no bruising | 48 | 62 |
 
 Pars are certified by an exact A* solver in `tests/bot.js`
 (admissible heuristic: picks + unloads + travel still owed); a
@@ -44,8 +44,8 @@ one-strategy bots (always-pick-nearest, no-input) fail
 everywhere. From orchard IV the quotas force at least two
 return trips, the bruise allowance tightens to none, and the
 rows relight toward evening orchard by orchard — delivered
-fruit piles crate by crate in the cart, and a gold ring marks
-the tree Space would pick from.
+fruit piles crate by crate in the cart, and a bobbing gold
+arrow marks the tree Space would pick from.
 
 Deeper rows will bind the sealed rules shown as "?" chips on the
 harvest card, one at a time: **crate weight** (a heavy crate cannot

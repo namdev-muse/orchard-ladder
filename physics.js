@@ -132,7 +132,7 @@ export const LEVELS = [
       T(1, 3, [A(27), A(52)]),
     ],
     quota: 7, crateCap: 3, maxBruised: 0,
-    par: 43, budget: 50,
+    par: 43, budget: 54,
     wasps: [{ path: [[7, 5], [7, 4], [6, 5], [7, 4]] }],
     gustEvery: 5,
     hint: 'No bruised fruit, and seven gold will not fit two crates. Leave the far trees blushing while you cart the near ones home.',
@@ -154,7 +154,7 @@ export const LEVELS = [
       T(1, 1, [A(31), A(60)]),
     ],
     quota: 8, crateCap: 3, maxBruised: 0,
-    par: 48, budget: 58,
+    par: 48, budget: 62,
     wasps: [
       { path: [[8, 5], [8, 4], [7, 5], [8, 4]] },
       { path: [[0, 0], [1, 0], [0, 1], [1, 0]] },

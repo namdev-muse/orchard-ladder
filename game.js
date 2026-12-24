@@ -141,7 +141,6 @@ let appleMeshes = new Map(); // "ti:idx" -> mesh
 let foliageGroups = [];
 let keeper = null; let keeperCrateApples = null;
 let cartApples = null;
-let pickRing = null;
 let pickArrow = null;
 let waspMeshes = [];
 let camAngle = 0.0; let camAngleTarget = 0.0;
@@ -511,16 +510,8 @@ function buildWorld() {
     waspMeshes.push(w);
     worldGroup.add(w);
   });
-  // Gold ring under the tree Space would pick from, so the pick
-  // target reads beside two trees (M1 playtest watch item).
-  pickRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.8, 0.055, 8, 40),
-    new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.92 }));
-  pickRing.rotation.x = Math.PI / 2;
-  pickRing.renderOrder = 5; // reads through canopy
-  pickRing.position.y = 0.12;
-  pickRing.visible = false;
-  worldGroup.add(pickRing);
+  // Bobbing gold arrow over the tree Space would pick from,
+  // so the pick target reads beside two trees (M1/M2 watch).
   pickArrow = new THREE.Mesh(
     new THREE.ConeGeometry(0.22, 0.5, 10),
     new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.95 }));
@@ -569,14 +560,11 @@ function pickNearestTarget() {
   return best ? best.ti : null;
 }
 function refreshPickRing() {
-  if (!pickRing) return;
   const ti = screen === 'play' ? pickNearestTarget() : null;
-  pickRing.visible = ti !== null;
   if (pickArrow) pickArrow.visible = ti !== null;
-  if (ti !== null) {
+  if (ti !== null && pickArrow) {
     const p = cellToWorld(level.trees[ti].x, level.trees[ti].y);
-    pickRing.position.x = p.x; pickRing.position.z = p.z;
-    if (pickArrow) pickArrow.position.set(p.x, 3.6, p.z);
+    pickArrow.position.set(p.x, 3.6, p.z);
   }
 }
 function refreshCrate() {
@@ -1057,10 +1045,6 @@ function frame(now) {
       p.z + Math.cos(elapsed * 2.7 + i) * 0.22), Math.min(1, dt * 3));
     mesh.rotation.y = elapsed * 2.2 + i;
   });
-  if (pickRing && pickRing.visible && !settings.reduceFlash) {
-    const s = 1 + Math.sin(elapsed * 5) * 0.06;
-    pickRing.scale.set(s, s, 1);
-  }
   // Particles.
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
