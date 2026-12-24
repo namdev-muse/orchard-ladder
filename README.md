@@ -26,7 +26,7 @@ Meet the ripe quota before the move budget (dusk) runs out. Rank
 S/A/B is graded against solver par; bruised fruit caps the stamp.
 Every refusal is named and free.
 
-## Orchards (v0.2.0)
+## Orchards (v0.3.0)
 
 | # | Orchard | Quota | Par | Dusk |
 |---|---------|-------|-----|------|
@@ -36,6 +36,12 @@ Every refusal is named and free.
 | IV | The Long Rows | 5 gold | 29 | 37 |
 | V | The Amber Rows | 7 gold, no bruising | 43 | 54 |
 | VI | The Dusk Rows | 8 gold, no bruising | 48 | 62 |
+| VII | The Ladder Rows | 7 gold | 38 | 48 |
+| VIII | The Wasp Rows | 8 gold, no bruising | 53 | 67 |
+| IX | The Wind Rows | 8 gold, no bruising | 55 | 69 |
+| X | The Heavy Rows | 10 gold, no bruising | 68 | 85 |
+| XI | The Lantern Rows | 10 gold, no bruising | 61 | 76 |
+| XII | The Last Rows | 10 gold, no bruising | 64 | 76 |
 
 Pars are certified by an exact A* solver in `tests/bot.js`
 (admissible heuristic: picks + unloads + travel still owed); a
@@ -47,8 +53,12 @@ rows relight toward evening orchard by orchard — delivered
 fruit piles crate by crate in the cart, and a bobbing gold
 arrow marks the tree Space would pick from.
 
-Deeper rows will bind the sealed rules shown as "?" chips on the
-harvest card, one at a time: **crate weight** (a heavy crate cannot
+Orchards VII–XII complete the twelve: a sawtooth rest at VII
+(par 38, half the fruit high in the crown), the wasp rows and
+wind rows foreshadowing their sealed rules, then X–XII combining
+high fruit, patrols and gusts as the light fails to lamplight.
+The deeper rows will bind the sealed rules shown as "?" chips on
+the harvest card, one at a time: **crate weight** (a heavy crate cannot
 climb for high apples), the **wasp patrol** (no picking while it
 hovers at your shoulder) and **wind gusts** (overripe fruit shakes
 down). The rules are already defined and ablation-tested in

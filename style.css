@@ -117,7 +117,7 @@ body {
   background: radial-gradient(ellipse at 50% 42%, rgba(46,74,42,.05), rgba(30,48,26,.38));
 }
 .board {
-  width: min(600px, 100%); max-height: calc(100vh - 36px); overflow-y: auto;
+  width: min(680px, 100%); max-height: calc(100vh - 36px); overflow-y: auto;
   text-align: center; padding: 30px 38px 26px;
   background:
     repeating-linear-gradient(0deg, rgba(120,90,40,.05) 0 2px, transparent 2px 30px),
@@ -142,9 +142,9 @@ body {
 .board p { font-size: 16.5px; line-height: 1.5; color: #43512c; margin-bottom: 13px; }
 .tagline { font-style: italic; max-width: 46ch; margin: 12px auto 20px; }
 .cart-btn.big { font-size: 21px; padding: 15px 34px; margin-bottom: 22px; }
-#orchard-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+#orchard-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .orchard-card {
-  font-family: inherit; cursor: pointer; text-align: center; padding: 13px 8px 11px;
+  font-family: inherit; cursor: pointer; text-align: center; padding: 11px 5px 9px; min-width: 0;
   background: linear-gradient(170deg, #fdf6df, #f0dcb0);
   border: 2.5px solid #97793f; border-radius: 5px 13px 5px 13px; color: #43512c;
   box-shadow: 0 4px 0 #97793f; transition: transform .13s ease, filter .13s ease;
@@ -153,8 +153,8 @@ body {
 .orchard-card:hover:not(:disabled) { transform: translateY(-3px) rotate(-.6deg); filter: brightness(1.05); }
 .orchard-card:disabled { opacity: .55; cursor: default; filter: grayscale(.35); }
 .orchard-card .num { font-variant: small-caps; letter-spacing: .14em; font-size: 12px; color: #97793f; }
-.orchard-card .name { display: block; font-size: 17.5px; font-weight: bold; color: #3c5a24; margin: 3px 0; line-height: 1.15; }
-.orchard-card .meta { display: block; font-size: 11.5px; white-space: nowrap; font-style: italic; color: #7a5c2e; }
+.orchard-card .name { display: block; font-size: 15px; font-weight: bold; color: #3c5a24; margin: 3px 0; line-height: 1.15; }
+.orchard-card .meta { display: block; font-size: 11px; white-space: normal; font-style: italic; color: #7a5c2e; }
 .orchard-card .stamp {
   position: absolute; top: -11px; right: -8px; width: 34px; height: 34px;
   border-radius: 50% 46% 52% 48%; background: radial-gradient(circle at 35% 30%, #d95f43, #9c3220);

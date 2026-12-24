@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.2.0 — 3D orchard harvest puzzle.
+// The Orchard Ladder v0.3.0 — 3D orchard harvest puzzle.
 // Late-afternoon orchard: authored trees with ripening apples,
 // mown grass rows, wooden cart, ladder, stone wall and hills.
 // The pure sim lives in physics.js; this file renders + animates.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, STAGES, levelByN, createState, applyAction,
   stageAt, adjacent, pickTarget, waspAt,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.3.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
