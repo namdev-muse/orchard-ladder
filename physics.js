@@ -7,8 +7,10 @@ export const VERSION = '0.4.0';
 // The keeper walks a discrete orchard grid. Every action — step,
 // pick, unload, wait — costs one move, and every apple ripens
 // one step per move: green -> blush -> ripe gold -> overripe.
-// An apple is ripe gold for the two moves starting at its
-// ripeAt; blush warns for the two moves before, overripe after.
+// An apple is ripe gold for the three moves starting at its
+// ripeAt (widened from two at M4: the M3 live playtest showed
+// a two-move window plus route planning was solver-tight, not
+// human-tight); blush warns for the two moves before.
 // Picking ripe scores; picking green, blush or overripe bruises
 // the fruit. Fill the crate, carry it back to the cart, unload.
 // Meet the ripe quota before the move budget (dusk) runs out,
@@ -204,7 +206,7 @@ export const LEVELS = [
       T(1, 2, [A(35), A(68)]),
     ],
     quota: 8, crateCap: 3, maxBruised: 0,
-    par: 47, budget: 60,
+    par: 47, budget: 64,
     rules: { wasp: true },
     wasps: [
       { path: [[3, 1], [4, 0], [5, 1], [4, 2]] },

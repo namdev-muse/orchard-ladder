@@ -545,8 +545,8 @@ function buildWorld() {
     ring.visible = !!(level.rules && level.rules.wasp);
     waspRings.push(ring); worldGroup.add(ring);
     const ghost = new THREE.Mesh(
-      new THREE.TorusGeometry(0.4, 0.035, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xd83a22, depthTest: false, transparent: true, opacity: 0.35 }));
+      new THREE.TorusGeometry(0.44, 0.05, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xff6a3a, depthTest: false, transparent: true, opacity: 0.75 }));
     ghost.rotation.x = Math.PI / 2; ghost.renderOrder = 6;
     ghost.visible = ring.visible;
     waspNextRings.push(ghost); worldGroup.add(ghost);
@@ -624,16 +624,24 @@ function fillApples(group, items, spread = 0.16) {
     group.add(a);
   });
 }
-// The tree Space picks from: adjacent, ripe pick first.
-function pickNearestTarget() {
-  let best = null;
+// The tree Space picks from: adjacent trees ranked by what the
+// pick would take (gold first, then blush, overripe, green);
+// Tab cycles through them when two are in reach, so the choice
+// is the player's, never opaque (M4 playtest fix).
+function adjacentTargets() {
+  const list = [];
   level.trees.forEach((tree, ti) => {
     if (!adjacent(state.pos, tree)) return;
     const target = pickTarget(state, ti);
-    const score = target ? (target.stage === 2 ? 2 : 1) : 0;
-    if (!best || score > best.score) best = { ti, score };
+    const score = target ? [0, 2, 3, 1][target.stage] : -1;
+    list.push({ ti, score });
   });
-  return best ? best.ti : null;
+  return list.sort((a, b) => b.score - a.score).map((e) => e.ti);
+}
+function pickNearestTarget() {
+  const list = adjacentTargets();
+  if (!list.length) return null;
+  return list[((pickCycle % list.length) + list.length) % list.length];
 }
 function refreshPickRing() {
   const ti = screen === 'play' ? pickNearestTarget() : null;
@@ -700,6 +708,7 @@ function refreshPickRing() {
           if (rules.crateWeight && high && state.crate.length >= level.crateCap - 1) {
             line += ' Crate too heavy to climb — unload first.';
           }
+          if (adjacentTargets().length > 1) line += ' Tab chooses the other tree.';
           if (rules.wasp && level.wasps.some((w) => {
             const c = waspAt(level, w, state.moves);
             return Math.abs(c.x - state.pos.x) + Math.abs(c.y - state.pos.y) <= 1;
@@ -864,6 +873,7 @@ function startLevel(n) {
 
 // ---------- actions ----------
 let keeperFrom = null; let keeperTo = null; let keeperT = 1;
+let pickCycle = 0; // Tab cycles the Space target among adjacent trees
 let busyUntil = 0;
 function act(action) {
   if (screen !== 'play' || paused) return { ok: false };
@@ -877,6 +887,7 @@ function act(action) {
     return res;
   }
   state = res.state;
+  pickCycle = 0;
   const ev = res.event;
   if (ev.type === 'move') {
     keeperFrom = keeper.position.clone();
@@ -1016,7 +1027,14 @@ document.addEventListener('keydown', (e) => {
     } else if (screen === 'play') toMenu();
     return;
   }
+  if (screen === 'lost' && (k === 'r' || k === 'enter')) { startLevel(level.n); return; }
+  if (screen === 'win' && k === 'r') { startLevel(level.n); return; }
+  if (screen === 'win' && k === 'enter') {
+    if (level.n < LEVELS.length) startLevel(level.n + 1); else toMenu();
+    return;
+  }
   if (screen !== 'play') return;
+  if (k === 'tab') { e.preventDefault(); pickCycle++; refreshPickRing(); sfx.tick(); return; }
   if (k === 'p') { togglePause(); return; }
   if (paused) return;
   if (KEY_DIRS[k]) {
@@ -1209,9 +1227,9 @@ function frame(now) {
     const cell = waspAt(level, level.wasps[i], state.moves);
     const p = cellToWorld(cell.x, cell.y);
     mesh.position.lerp(new THREE.Vector3(
-      p.x + Math.sin(elapsed * 3.1 + i) * 0.22,
+      p.x + Math.sin(elapsed * 3.1 + i) * 0.1,
       1.55 + Math.sin(elapsed * 6.3 + i * 2) * 0.09,
-      p.z + Math.cos(elapsed * 2.7 + i) * 0.22), Math.min(1, dt * 3));
+      p.z + Math.cos(elapsed * 2.7 + i) * 0.1), Math.min(1, dt * 7));
     mesh.rotation.y = elapsed * 2.2 + i;
     if (waspRings[i]) {
       waspRings[i].position.set(p.x, 0.09, p.z);

@@ -17,7 +17,7 @@ scores; picking early or late bruises the fruit, and the cart
 forgives only so much bruising.
 
 - **WASD / arrow keys** (or click a neighbouring patch) — walk the rows
-- **Space** (or click a tree beside you) — pick
+- **Space** (or click a tree beside you) — pick; **Tab** chooses between two trees in reach
 - **Enter** (or click the cart beside you) — unload the crate
 - **.** — wait a move while fruit blushes
 - **Q / E** — turn the view · **R** — restart free · **P** — pause · **M** — mute
@@ -37,7 +37,7 @@ Every refusal is named and free.
 | V | The Amber Rows | 7 gold, no bruising | 38 | 54 |
 | VI | The Dusk Rows | 8 gold, no bruising | 45 | 62 |
 | VII | The Ladder Rows | 6 gold, crate weight | 38 | 50 |
-| VIII | The Wasp Rows | 8 gold, no bruising, wasps | 47 | 60 |
+| VIII | The Wasp Rows | 8 gold, no bruising, wasps | 47 | 64 |
 | IX | The Wind Rows | 9 gold, no bruising, wind | 63 | 76 |
 | X | The Heavy Rows | 10 gold, no bruising, all rules | 72 | 86 |
 | XI | The Lantern Rows | 10 gold, no bruising, all rules | 72 | 86 |
