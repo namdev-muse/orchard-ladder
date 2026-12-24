@@ -24,3 +24,31 @@ a ladder against the hero tree, stone wall and hills.
   thunk / denial buzz / win chime, leaf bursts and apple
   fly-to-crate tweens, settings wired (sound, volume, reduce
   shake, reduce flashing).
+
+## v0.2.0 — the long rows (M2, six orchards)
+
+Three more orchards past the stone wall, sawtooth-paced after
+The Keeper's Round spike: The Long Rows (IV, a longer rest beat —
+quota 5, one bruise forgiven, par 29), The Amber Rows (V, quota
+7, no bruising, par 43) and The Dusk Rows (VI, quota 8, no
+bruising, par 48, dusk 54). Every quota from IV on forces at
+least two return trips and is never a crate multiple, so
+never-unload-early keeps failing; grids grow to 9x6.
+
+- Rows relight toward evening per orchard: sky, fog, sun angle
+  and colour, ground/plot tints, ambient and exposure all step
+  down IV -> VI, so dusk is visible before it is a number.
+- Delivered fruit now piles crate by crate in the cart, then
+  heaps — progression readable from across the rows.
+- A pulsing gold ring marks the tree Space would pick from
+  (ripe pick preferred, drawn through the canopy), fixing the
+  M1 watch item where the pick target was unclear beside two
+  trees. Portrait camera pulls back with grid width so the
+  9-wide Dusk Rows never clip east/west.
+- Solver note: plain BFS certification of orchard VI took
+  ~80s, and a domination-pruned variant proved unsound (wait
+  successors self-prune, so earlier configurations cannot
+  replicate later ripeness timing — it overestimated pars).
+  The certifier is now exact A* with an admissible heuristic
+  (picks + unloads + travel still owed), cross-checked against
+  BFS pars on all six orchards.
