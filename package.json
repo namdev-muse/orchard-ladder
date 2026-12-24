@@ -1,0 +1,20 @@
+{
+  "name": "orchard-ladder",
+  "version": "0.1.0",
+  "description": "The Orchard Ladder — a 3D orchard harvest puzzle. Walk the rows, pick apples at gold ripeness, fill the crate and cart the quota home before dusk.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "serve": "python3 -m http.server 8984",
+    "smoke": "node tests/smoke.js",
+    "bot": "node tests/bot.js",
+    "render-check": "node tests/render-check.js",
+    "screenshots": "node tests/screenshots.js",
+    "tail-check": "node tests/tail-check.js",
+    "test": "node tests/smoke.js && node tests/bot.js && node tests/tail-check.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

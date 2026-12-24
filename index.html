@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Orchard Ladder</title>
+<meta name="description" content="A 3D orchard harvest puzzle. Walk the rows, pick apples at gold ripeness, fill the crate and cart the quota home before dusk.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hidden">
+  <section id="harvest-card" aria-label="Harvest card">
+    <div class="card-head">
+      <h1 id="orchard-name">The First Rows</h1>
+      <div id="moves-box" aria-label="Moves">
+        <span id="moves-count">0</span>
+        <span id="moves-sub">par 11 · dusk 17</span>
+      </div>
+    </div>
+    <p id="orchard-sub">By the Cart Track · Orchard I</p>
+    <div id="quota-row" aria-label="Quota and crate">
+      <span class="quota-label">Cart</span>
+      <span id="quota-pips"></span>
+      <span class="quota-label">Crate</span>
+      <span id="crate-pips"></span>
+    </div>
+    <p id="hint"></p>
+    <div id="rule-chips">
+      <span class="chip sealed">Crate weight · ?</span>
+      <span class="chip sealed">Wasp patrol · ?</span>
+      <span class="chip sealed">Wind gusts · ?</span>
+    </div>
+    <p id="readout" role="status">The rows are quiet. Gold fruit is ripe fruit.</p>
+  </section>
+
+  <div id="banner" class="hidden" role="status"></div>
+
+  <nav id="controls" aria-label="Keeper's tools">
+    <button id="pick-btn" class="wood-btn"><span>Pick</span><kbd>Space</kbd></button>
+    <button id="unload-btn" class="wood-btn"><span>Unload</span><kbd>Enter</kbd></button>
+    <button id="wait-btn" class="wood-btn"><span>Wait</span><kbd>.</kbd></button>
+    <button id="restart-btn" class="round-btn" title="Start the orchard again (R)" aria-label="Restart orchard">R</button>
+    <button id="pause-btn" class="round-btn" title="Pause (P)" aria-label="Pause">II</button>
+    <button id="mute-btn" class="round-btn" title="Mute (M)" aria-label="Mute">Snd</button>
+    <button id="menu-btn" class="round-btn" title="Sign-board (Esc)" aria-label="Menu">≡</button>
+  </nav>
+</div>
+
+<div id="menu" class="overlay">
+  <section class="board">
+    <div class="board-rule"><span class="leaf-mark"></span></div>
+    <h1 class="title">The Orchard Ladder</h1>
+    <p class="tagline">Walk the rows, pick each apple in its gold moment,
+    fill the crate and cart the quota home before dusk.</p>
+    <button id="play-btn" class="cart-btn big"><span>Take up the crate</span></button>
+    <div id="orchard-cards"></div>
+    <div id="menu-chips">
+      <span class="chip sealed">Crate weight · ?</span>
+      <span class="chip sealed">Wasp patrol · ?</span>
+      <span class="chip sealed">Wind gusts · ?</span>
+    </div>
+    <div class="board-foot">
+      <button id="how-btn" class="ghost-btn">How to harvest</button>
+      <button id="settings-btn" class="ghost-btn">Settings</button>
+    </div>
+  </section>
+</div>
+
+<div id="how" class="overlay hidden">
+  <section class="board small">
+    <h2>How to harvest</h2>
+    <p>Every step, pick, unload and wait costs a move — and every apple
+    ripens one step per move: <strong>green</strong>, then
+    <strong>blush</strong>, then <strong>ripe gold</strong> for two moves,
+    then <strong>overripe</strong>. Picking gold scores; picking early or
+    late bruises the fruit.</p>
+    <p>Walk with <strong>WASD</strong> or the <strong>arrow keys</strong>
+    (or click a neighbouring patch of grass). Stand beside a tree and press
+    <strong>Space</strong> to pick, beside the cart and press
+    <strong>Enter</strong> to unload. <strong>.</strong> waits a move while
+    fruit blushes. Meet the ripe quota before dusk; too much bruised fruit
+    and the cart refuses the load. Rank is graded against par.</p>
+    <p><strong>Q/E</strong> turn the view, <strong>R</strong> starts again
+    free, <strong>P</strong> pauses, <strong>M</strong> mutes. Every refusal
+    is named and free. Deeper rows will bind the sealed rules on the card —
+    crate weight, the wasp patrol and wind gusts — one at a time.</p>
+    <button class="cart-btn close-btn" data-close="how"><span>Back to the rows</span></button>
+  </section>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <section class="board small">
+    <h2>Settings</h2>
+    <label class="setting">Sound <input type="checkbox" id="set-sound" checked></label>
+    <label class="setting">Volume <input type="range" id="set-volume" min="0" max="100" value="80"></label>
+    <label class="setting">Reduce shake <input type="checkbox" id="set-shake"></label>
+    <label class="setting">Reduce flashing <input type="checkbox" id="set-flash"></label>
+    <button class="cart-btn close-btn" data-close="settings"><span>Back to the rows</span></button>
+  </section>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <section class="board small">
+    <h2>The rows rest</h2>
+    <p>Paused. The apples hold their colour a while.</p>
+    <button id="resume-btn" class="cart-btn"><span>Resume harvesting</span></button>
+    <button id="pause-menu-btn" class="ghost-btn">Sign-board</button>
+  </section>
+</div>
+
+<div id="win" class="overlay hidden">
+  <section class="board small">
+    <div id="win-stamp">S</div>
+    <h2 id="win-title">The cart is full</h2>
+    <p id="win-line"></p>
+    <button id="next-btn" class="cart-btn"><span>Next orchard</span></button>
+    <button id="win-menu-btn" class="ghost-btn">Sign-board</button>
+  </section>
+</div>
+
+<div id="lost" class="overlay hidden">
+  <section class="board small">
+    <h2 id="lost-title">Dusk takes the rows</h2>
+    <p id="lost-line"></p>
+    <button id="retry-btn" class="cart-btn"><span>Start the orchard again</span></button>
+    <button id="lost-menu-btn" class="ghost-btn">Sign-board</button>
+  </section>
+</div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
