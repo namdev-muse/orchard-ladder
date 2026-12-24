@@ -130,7 +130,7 @@ try {
     s.level === 3 && s.moves === 6 && s.status === 'playing' && s.crateRipe === 1, JSON.stringify(s));
   await shotCheck(game, path.join(SHOTS, 'orchard3-1280x720.png'));
 
-  // Orchard VI (M2 climax): deep link, evening rows, pick ring.
+  // Orchard VI (M2 climax): deep link, evening rows, pick arrow.
   await game.goto('?level=6&unlock=1');
   await page.waitForTimeout(500);
   s = await state();
@@ -142,7 +142,7 @@ try {
     await page.waitForTimeout(330);
   }
   s = await state();
-  check('pick ring targets the adjacent tree in orchard VI',
+  check('pick arrow targets the adjacent tree in orchard VI',
     s.moves === 2 && s.pickTarget === 0, JSON.stringify(s));
   await shotCheck(game, path.join(SHOTS, 'orchard6-1280x720.png'));
   // Orchard IV evening rows for the relight evidence.

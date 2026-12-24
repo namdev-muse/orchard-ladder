@@ -16,7 +16,7 @@ function check(name, cond, extra) {
 check('version 0.2.0', VERSION === '0.2.0', VERSION);
 check('six orchards at M2', LEVELS.length === 6);
 check('pars 11/16/24/29/43/48', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,43,48]');
-check('budgets 17/22/31/37/50/58', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,50,58]');
+check('budgets 17/22/31/37/54/62', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,54,62]');
 for (const level of LEVELS) {
   check(`orchard ${level.n} quota within apple count`,
     level.quota <= level.trees.reduce((s, t) => s + t.apples.length, 0));
