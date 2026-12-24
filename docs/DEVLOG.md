@@ -85,3 +85,29 @@ they bind next milestone. Dusk deepens VII -> XII.
   0.00% everywhere, one-strategy bots fail everywhere.
 - Sign-board now carries twelve crate-label cards in four
   columns.
+
+## v0.4.0 — the rules bind (M4)
+
+Crate weight, wasp patrol and wind gusts unseal: VII teaches
+crate weight alone (quota 6, par 38 — with two aboard the crate
+cannot climb for high, haloed fruit), VIII the wasp patrol
+(par 47 — wasps circle their trees, picking on a red-ringed
+patch is refused), IX wind gusts (quota 9, par 63 — every four
+moves a gust shakes down overripe fruit and gold left hanging;
+fresh gold holds, countdown on the harvest card). X–XII bind
+all three (pars 72/72/64). Ablation: rules-off pars are
+strictly easier on all six (35/46/60/68/61/62), and an
+identity-blind greedy bot loses VII–XII.
+
+- The M3 live playtest was NO-GO on readability, so M4 also
+  fixes that before binding harder rules: gold window widened
+  two -> three moves (pars V/VI re-certified 38/45), keeper
+  ringed white, step cells are filled cream pads drawn through
+  canopies (diagonals named as not-beside), cart rings green
+  only when Enter will unload, wasps bigger with red danger
+  rings + next-cell ghosts, high fruit haloed, and the harvest
+  card names what Space/Enter would do, wasp/weight warnings
+  and the gust countdown included.
+- Solver: clean-pick prune (a bruise pick is dominated by
+  waiting) + parent pointers keep XII certification tractable
+  under the wider gold window.
