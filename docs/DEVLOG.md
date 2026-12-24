@@ -31,7 +31,7 @@ Three more orchards past the stone wall, sawtooth-paced after
 The Keeper's Round spike: The Long Rows (IV, a longer rest beat —
 quota 5, one bruise forgiven, par 29), The Amber Rows (V, quota
 7, no bruising, par 43) and The Dusk Rows (VI, quota 8, no
-bruising, par 48, dusk 54). Every quota from IV on forces at
+bruising, par 48, dusk 58). Every quota from IV on forces at
 least two return trips and is never a crate multiple, so
 never-unload-early keeps failing; grids grow to 9x6.
 
@@ -52,3 +52,12 @@ never-unload-early keeps failing; grids grow to 9x6.
   The certifier is now exact A* with an admissible heuristic
   (picks + unloads + travel still owed), cross-checked against
   BFS pars on all six orchards.
+
+- Playtest fix pass: the first live Orchard VI playtest was a
+  NO-GO on readability — apples hidden behind canopies, gold/
+  blush/green too close at dusk, keeper vanishing into leaves,
+  final wave feeling one move short. Apples now hang bigger on
+  the camera-side rim with pink blush and stronger gold glow,
+  canopies fade when the keeper stands behind them, a bobbing
+  gold arrow joins the pick ring, VI dusk eased 54 -> 58 and
+  its hint now teaches the wave direction.
