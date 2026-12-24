@@ -142,6 +142,8 @@ let foliageGroups = [];
 let keeper = null; let keeperCrateApples = null;
 let cartApples = null;
 let pickArrow = null;
+let pickRing = null;
+let stepMarkers = [];
 let waspMeshes = [];
 let camAngle = 0.0; let camAngleTarget = 0.0;
 let trauma = 0;
@@ -382,16 +384,16 @@ function buildKeeper() {
 
 function buildWasp() {
   const g = new THREE.Group();
-  const body = ball(0.09, new THREE.MeshStandardMaterial({ color: 0xe8b81c, roughness: 0.5 }), 10);
+  const body = ball(0.17, new THREE.MeshStandardMaterial({ color: 0xe8b81c, roughness: 0.5 }), 10);
   body.scale.set(1.5, 1, 1);
   g.add(body);
-  const stripe = ball(0.092, M.iron, 10);
+  const stripe = ball(0.175, M.iron, 10);
   stripe.scale.set(0.45, 1.02, 1.02); stripe.position.x = -0.03;
   g.add(stripe);
   const wingMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, transparent: true, opacity: 0.45, roughness: 0.2 });
-  for (const sz of [-0.09, 0.09]) {
-    const wing = ball(0.09, wingMat, 8);
+  for (const sz of [-0.17, 0.17]) {
+    const wing = ball(0.17, wingMat, 8);
     wing.scale.set(1.3, 0.15, 0.6);
     wing.position.set(0, 0.1, sz);
     wing.rotation.x = sz > 0 ? 0.5 : -0.5;
@@ -513,12 +515,32 @@ function buildWorld() {
   // Bobbing gold arrow over the tree Space would pick from,
   // so the pick target reads beside two trees (M1/M2 watch).
   pickArrow = new THREE.Mesh(
-    new THREE.ConeGeometry(0.22, 0.5, 10),
+    new THREE.ConeGeometry(0.36, 0.8, 10),
     new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.95 }));
   pickArrow.rotation.x = Math.PI;
   pickArrow.renderOrder = 6;
   pickArrow.visible = false;
   worldGroup.add(pickArrow);
+  // Gold ring at the target trunk + cream step markers on the
+  // keeper's four orthogonal cells, so "beside" reads at a
+  // glance (M3 playtest NO-GO fix).
+  pickRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.58, 0.06, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.95 }));
+  pickRing.rotation.x = Math.PI / 2;
+  pickRing.renderOrder = 6;
+  pickRing.visible = false;
+  worldGroup.add(pickRing);
+  stepMarkers = [];
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(
+      new THREE.TorusGeometry(0.34, 0.035, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfdf3d8, transparent: true, opacity: 0.55 }));
+    m.rotation.x = Math.PI / 2;
+    m.visible = false;
+    stepMarkers.push(m);
+    worldGroup.add(m);
+  }
   scene.add(worldGroup);
   refreshApples();
   refreshCrate();
@@ -562,9 +584,34 @@ function pickNearestTarget() {
 function refreshPickRing() {
   const ti = screen === 'play' ? pickNearestTarget() : null;
   if (pickArrow) pickArrow.visible = ti !== null;
+  if (pickRing) pickRing.visible = ti !== null;
   if (ti !== null && pickArrow) {
     const p = cellToWorld(level.trees[ti].x, level.trees[ti].y);
-    pickArrow.position.set(p.x, 3.6, p.z);
+    pickArrow.position.set(p.x, 3.95, p.z);
+    if (pickRing) pickRing.position.set(p.x, 0.09, p.z);
+  }
+  // Step markers: the four cells a step can reach (diagonals
+  // do not count as beside a tree).
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  stepMarkers.forEach((m, i) => {
+    const nx = state.pos.x + dirs[i][0], ny = state.pos.y + dirs[i][1];
+    const ok = screen === 'play' && nx >= 0 && ny >= 0 && nx < level.w && ny < level.h &&
+      !level.trees.some((t) => t.x === nx && t.y === ny) &&
+      !(level.cart.x === nx && level.cart.y === ny);
+    m.visible = ok;
+    if (ok) { const p = cellToWorld(nx, ny); m.position.set(p.x, 0.07, p.z); }
+  });
+  // Name what Space would do, so a bruise is never a surprise.
+  const el = $('pick-readout');
+  if (el) {
+    if (screen !== 'play') el.textContent = '';
+    else if (ti === null) el.textContent = 'Stand beside a tree (on a cream ring) to pick.';
+    else {
+      const target = pickTarget(state, ti);
+      el.textContent = !target ? 'That tree is bare.'
+        : target.stage === 2 ? 'Space picks GOLD from the ringed tree.'
+        : `Space would pick ${STAGES[target.stage]} from the ringed tree — it would bruise.`;
+    }
   }
 }
 function refreshCrate() {

@@ -201,3 +201,5 @@ body {
   .board { padding: 22px 18px 18px; }
   #orchard-cards { grid-template-columns: 1fr; }
 }
+
+#pick-readout { font-weight: bold; color: #7a4d12; margin: 2px 0 0; min-height: 1.2em; }
