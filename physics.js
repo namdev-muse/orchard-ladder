@@ -1,8 +1,8 @@
-// The Orchard Ladder v0.1.0 — pure deterministic sim.
+// The Orchard Ladder v0.2.0 — pure deterministic sim.
 // No DOM, no randomness: keeper movement, ripening, picking,
 // crate/cart verdicts and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // The keeper walks a discrete orchard grid. Every action — step,
 // pick, unload, wait — costs one move, and every apple ripens
@@ -98,6 +98,72 @@ export const LEVELS = [
     hint: 'No bruised fruit is accepted here. Gold lasts two moves — route so you arrive inside the window, and wait (.) when early.',
     sky: [0x6b9ccb, 0xefc184], fog: 0xdbb67f, sun: 0xffcb7d, ground: 0x6f9849,
     sunAt: [6, 7],
+  },
+  {
+    n: 4, name: 'The Long Rows', place: 'Past the Stone Wall',
+    w: 7, h: 6, cart: { x: 0, y: 5 }, start: { x: 1, y: 5 },
+    trees: [
+      T(1, 1, [A(3), A(24, 'high')]),
+      T(3, 1, [A(6), A(27)]),
+      T(5, 1, [A(9, 'high'), A(30)]),
+      T(6, 3, [A(12), A(33)]),
+      T(4, 4, [A(15), A(36, 'high')]),
+      T(2, 3, [A(18), A(39)]),
+    ],
+    quota: 5, crateCap: 3, maxBruised: 1,
+    par: 29, budget: 37,
+    wasps: [{ path: [[6, 5], [6, 4], [5, 5], [6, 4]] }],
+    gustEvery: 6,
+    hint: 'The rows lengthen and the light thins. Five gold means two trips — cart a part crate home if the next gold window ripens far away.',
+    sky: [0x628fbe, 0xeab877], fog: 0xd3a971, sun: 0xffc06a, ground: 0x678c42,
+    plot: 0x7ea653, disc: 0x8fb45f, ambient: 0.78, exposure: 1.08,
+    sunAt: [5.5, 6],
+  },
+  {
+    n: 5, name: 'The Amber Rows', place: 'Where the Light Thins',
+    w: 8, h: 6, cart: { x: 0, y: 0 }, start: { x: 1, y: 0 },
+    trees: [
+      T(2, 1, [A(3), A(28, 'high')]),
+      T(4, 1, [A(7), A(32)]),
+      T(6, 1, [A(11, 'high'), A(36)]),
+      T(7, 3, [A(15), A(40)]),
+      T(5, 4, [A(19), A(44, 'high')]),
+      T(3, 4, [A(23), A(48)]),
+      T(1, 3, [A(27), A(52)]),
+    ],
+    quota: 7, crateCap: 3, maxBruised: 0,
+    par: 43, budget: 50,
+    wasps: [{ path: [[7, 5], [7, 4], [6, 5], [7, 4]] }],
+    gustEvery: 5,
+    hint: 'No bruised fruit, and seven gold will not fit two crates. Leave the far trees blushing while you cart the near ones home.',
+    sky: [0x5579ad, 0xe39a5e], fog: 0xc48f5c, sun: 0xffab52, ground: 0x5d7f3c,
+    plot: 0x74984b, disc: 0x83a857, ambient: 0.7, exposure: 1.04,
+    sunAt: [5, 5],
+  },
+  {
+    n: 6, name: 'The Dusk Rows', place: 'Last Light on the Wall',
+    w: 9, h: 6, cart: { x: 0, y: 3 }, start: { x: 1, y: 3 },
+    trees: [
+      T(2, 1, [A(3), A(32, 'high')]),
+      T(4, 0, [A(7), A(36)]),
+      T(6, 1, [A(11, 'high'), A(40)]),
+      T(8, 2, [A(15), A(44)]),
+      T(7, 4, [A(19), A(48, 'high')]),
+      T(5, 5, [A(23), A(52)]),
+      T(3, 4, [A(27), A(56)]),
+      T(1, 1, [A(31), A(60)]),
+    ],
+    quota: 8, crateCap: 3, maxBruised: 0,
+    par: 48, budget: 54,
+    wasps: [
+      { path: [[8, 5], [8, 4], [7, 5], [8, 4]] },
+      { path: [[0, 0], [1, 0], [0, 1], [1, 0]] },
+    ],
+    gustEvery: 5,
+    hint: 'Dusk is close and eight gold are wanted. Work the rows in waves — every return trip ripens what you left behind.',
+    sky: [0x49658f, 0xd9824e], fog: 0xb07a4e, sun: 0xff9645, ground: 0x527238,
+    plot: 0x688a44, disc: 0x779c4f, ambient: 0.62, exposure: 1.0,
+    sunAt: [4.5, 4.2],
   },
 ];
 

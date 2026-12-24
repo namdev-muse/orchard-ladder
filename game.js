@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.1.0 — 3D orchard harvest puzzle.
+// The Orchard Ladder v0.2.0 — 3D orchard harvest puzzle.
 // Late-afternoon orchard: authored trees with ripening apples,
 // mown grass rows, wooden cart, ladder, stone wall and hills.
 // The pure sim lives in physics.js; this file renders + animates.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, STAGES, levelByN, createState, applyAction,
   stageAt, adjacent, pickTarget, waspAt,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -141,6 +141,7 @@ let appleMeshes = new Map(); // "ti:idx" -> mesh
 let foliageGroups = [];
 let keeper = null; let keeperCrateApples = null;
 let cartApples = null;
+let pickRing = null;
 let waspMeshes = [];
 let camAngle = 0.0; let camAngleTarget = 0.0;
 let trauma = 0;
@@ -407,6 +408,10 @@ function buildWorld() {
   scene.fog = new THREE.Fog(level.fog, 34, 95);
   sun.color.set(level.sun);
   sun.position.set(level.sunAt[0], level.sunAt[1], 7);
+  // Rows relight toward evening as orchards deepen (M2).
+  hemi.intensity = level.ambient ?? 0.85;
+  fill.intensity = 0.5 * ((level.ambient ?? 0.85) / 0.85);
+  renderer.toneMappingExposure = level.exposure ?? 1.12;
 
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(46, 40),
@@ -417,12 +422,12 @@ function buildWorld() {
   // Orchard plot: lighter mown rectangle under the grid.
   const plot = new THREE.Mesh(
     new THREE.BoxGeometry(level.w * CELL + 1.2, 0.07, level.h * CELL + 1.2),
-    new THREE.MeshStandardMaterial({ color: 0x8ab45c, roughness: 1 }));
+    new THREE.MeshStandardMaterial({ color: level.plot ?? 0x8ab45c, roughness: 1 }));
   plot.position.y = 0.015;
   plot.receiveShadow = true;
   worldGroup.add(plot);
   // Cell inlay discs so the grid reads at a glance.
-  const discMat = new THREE.MeshStandardMaterial({ color: 0x9cc46e, roughness: 1 });
+  const discMat = new THREE.MeshStandardMaterial({ color: level.disc ?? 0x9cc46e, roughness: 1 });
   for (let x = 0; x < level.w; x++) for (let y = 0; y < level.h; y++) {
     const d = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20), discMat);
     d.rotation.x = -Math.PI / 2;
@@ -499,10 +504,21 @@ function buildWorld() {
     waspMeshes.push(w);
     worldGroup.add(w);
   });
+  // Gold ring under the tree Space would pick from, so the pick
+  // target reads beside two trees (M1 playtest watch item).
+  pickRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.8, 0.055, 8, 40),
+    new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.92 }));
+  pickRing.rotation.x = Math.PI / 2;
+  pickRing.renderOrder = 5; // reads through canopy
+  pickRing.position.y = 0.12;
+  pickRing.visible = false;
+  worldGroup.add(pickRing);
   scene.add(worldGroup);
   refreshApples();
   refreshCrate();
   refreshCart();
+  refreshPickRing();
 }
 
 // ---------- dynamic refresh ----------
@@ -527,16 +543,49 @@ function fillApples(group, items, spread = 0.16) {
     group.add(a);
   });
 }
+// The tree Space picks from: adjacent, ripe pick first.
+function pickNearestTarget() {
+  let best = null;
+  level.trees.forEach((tree, ti) => {
+    if (!adjacent(state.pos, tree)) return;
+    const target = pickTarget(state, ti);
+    const score = target ? (target.stage === 2 ? 2 : 1) : 0;
+    if (!best || score > best.score) best = { ti, score };
+  });
+  return best ? best.ti : null;
+}
+function refreshPickRing() {
+  if (!pickRing) return;
+  const ti = screen === 'play' ? pickNearestTarget() : null;
+  pickRing.visible = ti !== null;
+  if (ti !== null) {
+    const p = cellToWorld(level.trees[ti].x, level.trees[ti].y);
+    pickRing.position.x = p.x; pickRing.position.z = p.z;
+  }
+}
 function refreshCrate() {
   if (keeperCrateApples) fillApples(keeperCrateApples, state.crate.map((c) => c.stage), 0.15);
 }
+const CART_SLOTS = [
+  [-0.5, 0, -0.18], [-0.26, 0, 0.16], [-0.38, 0.2, -0.02],
+  [0.26, 0, -0.16], [0.5, 0, 0.18], [0.38, 0.2, 0.02],
+  [-0.38, 0.42, 0], [0.38, 0.42, 0], [0, 0.56, 0],
+];
 function refreshCart() {
   if (!cartApples) return;
   const items = [
     ...Array(state.deliveredRipe).fill(2),
     ...Array(state.deliveredBruised).fill(3),
   ];
-  fillApples(cartApples, items, 0.34);
+  // Delivered fruit piles crate by crate, then heaps (M2):
+  // progression you can see from across the rows.
+  while (cartApples.children.length) cartApples.remove(cartApples.children[0]);
+  items.forEach((stage, i) => {
+    const a = ball(0.14, appleMats[stage], 11);
+    const [x, y, z] = CART_SLOTS[i % CART_SLOTS.length];
+    a.position.set(x, y + Math.floor(i / CART_SLOTS.length) * 0.24, z);
+    cartApples.add(a);
+  });
 }
 
 // ---------- leaf particles + flying apples ----------
@@ -649,6 +698,7 @@ function startLevel(n) {
   refreshHUD();
   setReadout(`Orchard ${ROMAN[level.n - 1]}: cart ${level.quota} gold apples before dusk (${level.budget} moves).`);
   show(null);
+  refreshPickRing();
 }
 
 // ---------- actions ----------
@@ -706,7 +756,7 @@ function act(action) {
       `Cart ${state.deliveredRipe}/${level.quota}.`);
     if (state.status === 'playing') showBanner(`${state.deliveredRipe} of ${level.quota} carted`);
   }
-  refreshApples(); refreshCrate(); refreshCart(); refreshHUD();
+  refreshApples(); refreshCrate(); refreshCart(); refreshHUD(); refreshPickRing();
   if (state.status === 'won') {
     screen = 'win';
     const prev = ranks[level.n];
@@ -739,19 +789,12 @@ function act(action) {
 }
 
 function pickNearest() {
-  // Prefer an adjacent tree whose pick would be ripe, then any.
-  let best = null;
-  level.trees.forEach((tree, ti) => {
-    if (!adjacent(state.pos, tree)) return;
-    const target = pickTarget(state, ti);
-    const score = target ? (target.stage === 2 ? 2 : 1) : 0;
-    if (!best || score > best.score) best = { ti, score };
-  });
-  if (!best) {
+  const ti = pickNearestTarget();
+  if (ti === null) {
     // Route through the sim for a named denial.
     return act({ type: 'pick', tree: 0 });
   }
-  return act({ type: 'pick', tree: best.ti });
+  return act({ type: 'pick', tree: ti });
 }
 
 // One BFS step toward a goal cell (for click-to-walk).
@@ -942,7 +985,11 @@ function frame(now) {
   const ang = camAngle + sway;
   const span = Math.max(level.w, level.h) * CELL;
   const aspect = innerWidth / innerHeight;
-  const dist = span * (aspect < 0.8 ? 1.95 : aspect < 1.3 ? 1.62 : 1.38);
+  // Portrait: pull back with grid width so wide orchards
+  // (VI is 9 across) never clip east/west (M2 size sweep).
+  const dist = span * (aspect < 0.8
+    ? 1.95 * Math.max(1, level.w / 7)
+    : aspect < 1.3 ? 1.62 : 1.38);
   const height = dist * (aspect < 0.8 ? 0.72 : 0.56);
   trauma = Math.max(0, trauma - dt * 1.8);
   const shake = settings.reduceShake ? 0 : trauma * trauma * 0.22;
@@ -985,6 +1032,10 @@ function frame(now) {
       p.z + Math.cos(elapsed * 2.7 + i) * 0.22), Math.min(1, dt * 3));
     mesh.rotation.y = elapsed * 2.2 + i;
   });
+  if (pickRing && pickRing.visible && !settings.reduceFlash) {
+    const s = 1 + Math.sin(elapsed * 5) * 0.06;
+    pickRing.scale.set(s, s, 1);
+  }
   // Particles.
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -1037,6 +1088,8 @@ window.__orchard = {
     rank: state.rank,
     readout: $('readout').textContent,
     sealedChips: document.querySelectorAll('#rule-chips .chip.sealed').length,
+    pickTarget: pickNearestTarget(),
+    cartPile: cartApples ? cartApples.children.length : 0,
   }),
 };
 void busyUntil;
