@@ -111,3 +111,19 @@ identity-blind greedy bot loses VII–XII.
 - Solver: clean-pick prune (a bruise pick is dominated by
   waiting) + parent pointers keep XII certification tractable
   under the wider gold window.
+
+## v0.5.0 — the rows at golden hour (M5, PEAK pass)
+
+Display max-out, no rule changes: the camera frames the rows
+right of the harvest card with sky, layered ridges, a low sun
+disc and halo, drifting clouds and birds above them; the far
+tree line is two varied rows (scale, tint, spacing) instead of
+one lollipop row; pollen motes, grass tufts and wildflowers
+dress the ground; canopies carry per-tree tint and extra
+authored blobs; apples hang larger; the keeper wears a red
+scarf and belt and stands taller against his white ring; the
+cart carries a lit lantern that warms as orchards deepen
+toward dusk. The wasp patrol gains a translucent ghost wasp
+and a bright gold ring on its next cell, so the step it is
+about to take reads even under a canopy. Harvest card and
+sign-board slimmed so more of the live orchard shows.
