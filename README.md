@@ -35,7 +35,7 @@ Every refusal is named and free.
 | III | The Keeper's Round | 5 gold, no bruising | 24 | 31 |
 | IV | The Long Rows | 5 gold | 29 | 37 |
 | V | The Amber Rows | 7 gold, no bruising | 43 | 50 |
-| VI | The Dusk Rows | 8 gold, no bruising | 48 | 54 |
+| VI | The Dusk Rows | 8 gold, no bruising | 48 | 58 |
 
 Pars are certified by an exact A* solver in `tests/bot.js`
 (admissible heuristic: picks + unloads + travel still owed); a

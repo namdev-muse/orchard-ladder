@@ -117,11 +117,11 @@ const M = {
 };
 const foliageMats = [0x4a7a34, 0x568a3a, 0x3f6d2e, 0x639644, 0x527f36].map((c) =>
   new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
-const APPLE_COLORS = [0x7fae4a, 0xe08a6a, 0xf2b01e, 0x8a5a30]; // green blush gold overripe
+const APPLE_COLORS = [0x5f9e3e, 0xe56b8c, 0xffb400, 0x6e4020]; // green blush-pink gold overripe-brown
 const appleMats = APPLE_COLORS.map((c, i) =>
   new THREE.MeshStandardMaterial({
     color: c, roughness: 0.32,
-    emissive: i === 2 ? 0x7a4d00 : 0x000000, emissiveIntensity: i === 2 ? 0.55 : 0,
+    emissive: i === 2 ? 0x8a5500 : 0x000000, emissiveIntensity: i === 2 ? 0.9 : 0,
   }));
 
 // Deterministic visual jitter (never touches the sim).
@@ -142,6 +142,7 @@ let foliageGroups = [];
 let keeper = null; let keeperCrateApples = null;
 let cartApples = null;
 let pickRing = null;
+let pickArrow = null;
 let waspMeshes = [];
 let camAngle = 0.0; let camAngleTarget = 0.0;
 let trauma = 0;
@@ -221,22 +222,28 @@ function buildTree(ti, tree) {
     [0.14, 0.24, 0.62, 0.62], [-0.2, 0.3, -0.6, 0.6], [0, 1.02, 0.05, 0.64],
     [0.45, 0.72, 0.42, 0.5],
   ];
+  const treeMats = foliageMats.map((m) => {
+    const c = m.clone(); c.transparent = true; return c;
+  });
   blobs.forEach(([x, y, z, r], i) => {
-    const b = ball(r, foliageMats[(ti + i) % foliageMats.length], 11);
+    const b = ball(r, treeMats[(ti + i) % treeMats.length], 11);
     b.position.set(x, y, z);
     b.scale.y = 0.86;
     canopy.add(b);
   });
   canopy.position.y = trunkH + 0.35;
   g.add(canopy);
-  foliageGroups.push({ group: canopy, phase: rnd() * 6.3 });
+  foliageGroups.push({ group: canopy, phase: rnd() * 6.3, mats: treeMats, tree });
   // Apples hang on the canopy rim; high fruit sits near the crown.
   tree.apples.forEach((apple, idx) => {
-    const a = rnd() * Math.PI * 2;
+    // Hang on the camera-side rim (south arc) so ripeness is
+    // always readable, never hidden behind the canopy (M2
+    // playtest NO-GO fix).
+    const a = Math.PI * (0.12 + rnd() * 0.76);
     const high = apple.height === 'high';
-    const r = high ? 0.55 : 1.02;
-    const y = trunkH + (high ? 1.6 : 0.62) + rnd() * 0.3;
-    const mesh = ball(0.2, appleMats[0], 13);
+    const r = high ? 0.62 : 1.08;
+    const y = trunkH + (high ? 1.6 : 0.55) + rnd() * 0.3;
+    const mesh = ball(0.24, appleMats[0], 13);
     mesh.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
     const stem = cyl(0.016, 0.016, 0.12, M.trunkDark, 5);
     stem.position.set(mesh.position.x, y + 0.17, mesh.position.z);
@@ -514,6 +521,13 @@ function buildWorld() {
   pickRing.position.y = 0.12;
   pickRing.visible = false;
   worldGroup.add(pickRing);
+  pickArrow = new THREE.Mesh(
+    new THREE.ConeGeometry(0.22, 0.5, 10),
+    new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.95 }));
+  pickArrow.rotation.x = Math.PI;
+  pickArrow.renderOrder = 6;
+  pickArrow.visible = false;
+  worldGroup.add(pickArrow);
   scene.add(worldGroup);
   refreshApples();
   refreshCrate();
@@ -530,7 +544,7 @@ function refreshApples() {
     if (present) {
       const stage = stageAt(entry.apple, state.moves);
       entry.mesh.material = appleMats[stage];
-      const s = stage === 2 ? 1.18 : stage === 0 ? 0.82 : 1;
+      const s = stage === 2 ? 1.32 : stage === 0 ? 0.82 : 1.05;
       entry.mesh.scale.setScalar(s);
     }
   }
@@ -558,9 +572,11 @@ function refreshPickRing() {
   if (!pickRing) return;
   const ti = screen === 'play' ? pickNearestTarget() : null;
   pickRing.visible = ti !== null;
+  if (pickArrow) pickArrow.visible = ti !== null;
   if (ti !== null) {
     const p = cellToWorld(level.trees[ti].x, level.trees[ti].y);
     pickRing.position.x = p.x; pickRing.position.z = p.z;
+    if (pickArrow) pickArrow.position.set(p.x, 3.6, p.z);
   }
 }
 function refreshCrate() {
@@ -1013,12 +1029,21 @@ function frame(now) {
   for (const f of foliageGroups) {
     f.group.rotation.z = Math.sin(elapsed * 0.9 + f.phase) * 0.022;
     f.group.rotation.x = Math.cos(elapsed * 0.7 + f.phase) * 0.016;
+    // Fade the canopy when the keeper stands behind it (north
+    // or beside), so he never vanishes into the leaves.
+    const behind = f.tree && Math.abs(state.pos.x - f.tree.x) <= 1 &&
+      state.pos.y <= f.tree.y && !(state.pos.x === f.tree.x && state.pos.y === f.tree.y);
+    const target = behind ? 0.45 : 1;
+    for (const m of f.mats || []) m.opacity += (target - m.opacity) * Math.min(1, dt * 8);
+  }
+  if (pickArrow && pickArrow.visible) {
+    pickArrow.position.y = 3.6 + Math.sin(elapsed * 4) * 0.12;
   }
   for (const entry of appleMeshes.values()) {
     if (!entry.holder.visible) continue;
     const stage = stageAt(entry.apple, state.moves);
     if (stage === 2 && !settings.reduceFlash) {
-      const s = 1.18 + Math.sin(elapsed * 5) * 0.07;
+      const s = 1.32 + Math.sin(elapsed * 5) * 0.08;
       entry.mesh.scale.setScalar(s);
     }
   }
