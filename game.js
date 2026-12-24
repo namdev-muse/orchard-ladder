@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.4.0 — 3D orchard harvest puzzle.
+// The Orchard Ladder v0.5.0 — 3D orchard harvest puzzle.
 // Late-afternoon orchard: authored trees with ripening apples,
 // mown grass rows, wooden cart, ladder, stone wall and hills.
 // The pure sim lives in physics.js; this file renders + animates.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, STAGES, levelByN, createState, applyAction,
   stageAt, adjacent, pickTarget, waspAt,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -148,6 +148,10 @@ let stepMarkers = [];
 let waspMeshes = [];
 let waspRings = [];
 let waspNextRings = [];
+let waspGhosts = [];
+let clouds = [];
+let birds = [];
+let motes = null;
 let keeperRing = null;
 let cartRing = null;
 let camAngle = 0.0; let camAngleTarget = 0.0;
@@ -226,10 +230,12 @@ function buildTree(ti, tree) {
   const blobs = [
     [0, 0.55, 0, 0.92], [-0.62, 0.28, 0.18, 0.66], [0.62, 0.3, -0.14, 0.7],
     [0.14, 0.24, 0.62, 0.62], [-0.2, 0.3, -0.6, 0.6], [0, 1.02, 0.05, 0.64],
-    [0.45, 0.72, 0.42, 0.5],
+    [0.45, 0.72, 0.42, 0.5], [-0.5, 0.78, -0.35, 0.44], [0.55, 0.15, 0.45, 0.42],
+    [-0.72, 0.05, -0.2, 0.4],
   ];
+  const tint = [0xffffff, 0xf2e6b8, 0xd8ecc0, 0xf6d9a8][ti % 4];
   const treeMats = foliageMats.map((m) => {
-    const c = m.clone(); c.transparent = true; return c;
+    const c = m.clone(); c.transparent = true; c.color.multiply(new THREE.Color(tint)); return c;
   });
   blobs.forEach(([x, y, z, r], i) => {
     const b = ball(r, treeMats[(ti + i) % treeMats.length], 11);
@@ -249,7 +255,7 @@ function buildTree(ti, tree) {
     const high = apple.height === 'high';
     const r = high ? 0.62 : 1.08;
     const y = trunkH + (high ? 1.6 : 0.55) + rnd() * 0.3;
-    const mesh = ball(0.24, appleMats[0], 13);
+    const mesh = ball(0.29, appleMats[0], 13);
     mesh.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
     const stem = cyl(0.016, 0.016, 0.12, M.trunkDark, 5);
     stem.position.set(mesh.position.x, y + 0.17, mesh.position.z);
@@ -261,8 +267,8 @@ function buildTree(ti, tree) {
     holder.add(mesh, stem, leaf);
     if (high) { // pale halo: high fruit reads at a glance (M4)
       const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.34, 0.028, 8, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfdf3d8, transparent: true, opacity: 0.85 }));
+        new THREE.TorusGeometry(0.3, 0.022, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf6e2a8, transparent: true, opacity: 0.6 }));
       halo.position.copy(mesh.position);
       halo.rotation.x = Math.PI / 2.4;
       holder.add(halo);
@@ -328,9 +334,20 @@ function buildCart() {
   }
   cartApples.position.set(0, 1.06, 0);
   g.add(cartApples);
+  // Lantern post: the cart glows warmer as dusk deepens (M5).
+  g.add(box(0.07, 1.5, 0.07, M.woodDark, -0.78, 1.35, -0.45));
+  g.add(box(0.5, 0.06, 0.06, M.woodDark, -0.58, 2.08, -0.45));
+  const lampGlass = ball(0.13, new THREE.MeshStandardMaterial({
+    color: 0xffc860, emissive: 0xff9a20, emissiveIntensity: 2.2, roughness: 0.3 }), 12);
+  lampGlass.position.set(-0.38, 1.88, -0.45); g.add(lampGlass);
+  const lampCap = cyl(0.03, 0.18, 0.13, M.iron, 10);
+  lampCap.position.set(-0.38, 2.04, -0.45); g.add(lampCap);
+  const lamp = new THREE.PointLight(0xffb050, 6 + level.n * 2.2, 11, 1.8);
+  lamp.position.set(-0.38, 1.9, -0.45); g.add(lamp);
   const p = cellToWorld(level.cart.x, level.cart.y);
   g.position.copy(p);
   g.rotation.y = 0.5;
+  g.scale.setScalar(1.14);
   g.userData.cart = true;
   return g;
 }
@@ -370,6 +387,11 @@ function buildKeeper() {
     const hand = ball(0.075, M.skin, 9);
     hand.position.set(sx * 1.22, 0.64, 0.05); g.add(hand);
   }
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.055, 8, 18),
+    new THREE.MeshStandardMaterial({ color: 0xc8452c, roughness: 0.85 }));
+  scarf.rotation.x = Math.PI / 2; scarf.position.y = 1.26; scarf.castShadow = true; g.add(scarf);
+  g.add(box(0.11, 0.3, 0.04, scarf.material, 0.14, 1.06, 0.27)); // scarf tail
+  const belt = cyl(0.31, 0.32, 0.09, M.boots, 11); belt.position.y = 0.62; g.add(belt);
   const head = ball(0.21, M.skin, 14);
   head.position.y = 1.44; g.add(head);
   const nose = ball(0.045, M.skin, 8);
@@ -409,7 +431,7 @@ function buildWasp() {
   const sting = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), M.iron);
   sting.rotation.z = Math.PI / 2; sting.position.x = -0.34;
   g.add(sting);
-  g.scale.setScalar(1.55);
+  g.scale.setScalar(1.85);
   const wingMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, transparent: true, opacity: 0.45, roughness: 0.2 });
   for (const sz of [-0.17, 0.17]) {
@@ -433,6 +455,7 @@ function buildWorld() {
   waspMeshes = [];
   waspRings = [];
   waspNextRings = [];
+  waspGhosts = [];
   skyDome.material.map = skyTexture(level.sky[0], level.sky[1]);
   skyDome.material.needsUpdate = true;
   scene.fog = new THREE.Fog(level.fog, 34, 95);
@@ -452,7 +475,7 @@ function buildWorld() {
   // Orchard plot: lighter mown rectangle under the grid.
   const plot = new THREE.Mesh(
     new THREE.BoxGeometry(level.w * CELL + 1.2, 0.07, level.h * CELL + 1.2),
-    new THREE.MeshStandardMaterial({ color: level.plot ?? 0x8ab45c, roughness: 1 }));
+    new THREE.MeshStandardMaterial({ map: groundTexture(), color: 0xd8e8b8, roughness: 1 }));
   plot.position.y = 0.015;
   plot.receiveShadow = true;
   worldGroup.add(plot);
@@ -467,8 +490,15 @@ function buildWorld() {
     d.userData.cell = { x, y };
     worldGroup.add(d);
   }
-  // Hills + far tree line.
+  // Layered ridges + far tree line (M5: no lollipop row —
+  // two tree rows varied in scale, tint and spacing, a pale
+  // far ridge behind the near hills, sun disc and clouds).
   const rnd = jitter(99 + level.n);
+  [[-38, -58, 26, 10], [6, -64, 34, 13], [44, -56, 24, 9]].forEach(([x, z, r, h]) => {
+    const ridge = ball(r, M.hillFar, 12);
+    ridge.scale.y = h / r; ridge.position.set(x, -1.5, z); ridge.castShadow = false;
+    worldGroup.add(ridge);
+  });
   [[-30, -42, 17, 6.5], [2, -48, 23, 9], [32, -40, 16, 6], [-42, -14, 14, 5], [42, -12, 15, 5.5]]
     .forEach(([x, z, r, h], i) => {
       const hill = ball(r, i % 2 ? M.hillFar : M.hill, 12);
@@ -477,14 +507,100 @@ function buildWorld() {
       hill.castShadow = false;
       worldGroup.add(hill);
     });
-  for (let i = 0; i < 16; i++) { // background orchard silhouettes
-    const x = -34 + i * 4.4 + rnd() * 2;
-    const t = new THREE.Group();
-    const tr = cyl(0.16, 0.28, 2.2, M.trunkDark, 7); tr.position.y = 1.1; t.add(tr);
-    const c = ball(1.5 + rnd() * 0.7, foliageMats[i % foliageMats.length], 9);
-    c.position.y = 3.1; c.scale.y = 0.85; t.add(c);
-    t.position.set(x, 0, -20 - rnd() * 6);
-    worldGroup.add(t);
+  const bgTints = [0x466e30, 0x527c34, 0x5d7a36, 0x7a6e34, 0x3a602c, 0x5d843c];
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 15; i++) {
+      const x = -36 + i * 5 + rnd() * 3.2 + row * 2.4;
+      const s = (row ? 1.15 : 0.8) * (0.7 + rnd() * 0.55);
+      const t = new THREE.Group();
+      const tr = cyl(0.14, 0.26, 2.0, M.trunkDark, 7); tr.position.y = 1.0; t.add(tr);
+      const mat = new THREE.MeshStandardMaterial({
+        color: bgTints[Math.floor(rnd() * bgTints.length)], roughness: 1, flatShading: true });
+      const blobs = 2 + Math.floor(rnd() * 3);
+      for (let b = 0; b < blobs; b++) {
+        const c = ball(1.05 + rnd() * 0.75, mat, 9);
+        c.position.set((rnd() - 0.5) * 1.5, 2.6 + rnd() * 0.9, (rnd() - 0.5) * 1.1);
+        c.scale.y = 0.82; t.add(c);
+      }
+      t.scale.setScalar(s);
+      t.rotation.y = rnd() * 6.3;
+      t.position.set(x, 0, row ? -31 - rnd() * 7 : -22 - rnd() * 5);
+      worldGroup.add(t);
+    }
+  }
+  // Low sun disc + halo, placed toward the level's sun.
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffeec2, fog: false, transparent: true, opacity: 0.95 }));
+  sunDisc.position.set(level.sunAt[0] * 4.6, 6.5 + level.sunAt[1] * 0.9, -72);
+  worldGroup.add(sunDisc);
+  const sunHalo = new THREE.Mesh(new THREE.CircleGeometry(6.4, 28),
+    new THREE.MeshBasicMaterial({ color: level.sun, fog: false, transparent: true, opacity: 0.22 }));
+  sunHalo.position.copy(sunDisc.position); sunHalo.position.z -= 0.5;
+  worldGroup.add(sunHalo);
+  // Drifting cream clouds + distant birds (ambient motion).
+  clouds = []; birds = [];
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xfdf0d8, roughness: 1, flatShading: true, transparent: true, opacity: 0.92 });
+  for (let i = 0; i < 6; i++) {
+    const cl = new THREE.Group();
+    const n = 3 + Math.floor(rnd() * 3);
+    for (let b = 0; b < n; b++) {
+      const puff = ball(1.6 + rnd() * 1.7, cloudMat, 9);
+      puff.position.set(b * 1.9 - n, rnd() * 0.7, (rnd() - 0.5) * 1.6);
+      puff.scale.y = 0.42; puff.castShadow = false;
+      cl.add(puff);
+    }
+    cl.position.set(-52 + rnd() * 104, 11.5 + rnd() * 5, -46 - rnd() * 18);
+    cl.userData.speed = 0.35 + rnd() * 0.5;
+    clouds.push(cl); worldGroup.add(cl);
+  }
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x33402a, side: THREE.DoubleSide });
+  for (let i = 0; i < 5; i++) {
+    const bird = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.2), birdMat);
+      wing.position.x = sx * 0.42; wing.rotation.z = sx * 0.5;
+      bird.add(wing);
+    }
+    bird.position.set(-40 + rnd() * 80, 9.5 + rnd() * 4, -38 - rnd() * 12);
+    bird.userData = { speed: 1.1 + rnd() * 0.9, phase: rnd() * 6.3 };
+    birds.push(bird); worldGroup.add(bird);
+  }
+  // Pollen / firefly motes drifting over the rows.
+  const moteGeo = new THREE.BufferGeometry();
+  const motePos = new Float32Array(150 * 3);
+  for (let i = 0; i < 150; i++) {
+    motePos[i * 3] = (rnd() - 0.5) * (level.w * CELL + 8);
+    motePos[i * 3 + 1] = 0.4 + rnd() * 3.2;
+    motePos[i * 3 + 2] = (rnd() - 0.5) * (level.h * CELL + 8);
+  }
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+    color: 0xffe9a8, size: 0.09, transparent: true, opacity: 0.75, depthWrite: false }));
+  worldGroup.add(motes);
+  // Grass tufts + wildflowers around the plot edge.
+  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x5d8a38, roughness: 1, flatShading: true });
+  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.13, 0.3, 6), tuftMat, 180);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 180; i++) {
+    let tx = (rnd() - 0.5) * (level.w * CELL + 13);
+    let tz = (rnd() - 0.5) * (level.h * CELL + 13);
+    if (Math.abs(tx) < level.w * CELL / 2 + 0.8 && Math.abs(tz) < level.h * CELL / 2 + 0.8) tx += Math.sign(tx || 1) * (level.w * CELL / 2 + 2);
+    dummy.position.set(tx, 0.12, tz);
+    dummy.rotation.set((rnd() - 0.5) * 0.35, rnd() * 6.3, (rnd() - 0.5) * 0.35);
+    dummy.scale.set(0.8 + rnd() * 0.9, 0.55 + rnd() * 0.7, 0.8 + rnd() * 0.9);
+    dummy.updateMatrix();
+    tufts.setMatrixAt(i, dummy.matrix);
+  }
+  worldGroup.add(tufts);
+  const flowerMats = [0xf2e6f8, 0xf6c8d8, 0xffe08a].map((c) =>
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+  for (let i = 0; i < 42; i++) {
+    const f = ball(0.07, flowerMats[i % 3], 7);
+    f.position.set((rnd() - 0.5) * (level.w * CELL + 11), 0.16,
+      (rnd() - 0.5) * (level.h * CELL + 11));
+    f.castShadow = false;
+    worldGroup.add(f);
   }
   // Stone wall along the back and sides of the plot.
   const wallRun = (x0, z0, x1, z1) => {
@@ -527,7 +643,7 @@ function buildWorld() {
   const kp = cellToWorld(state.pos.x, state.pos.y);
   keeper.position.copy(kp);
   keeper.rotation.y = Math.PI / 2;
-  keeper.scale.setScalar(1.14);
+  keeper.scale.setScalar(1.3);
   worldGroup.add(keeper);
   level.wasps.forEach(() => {
     const w = buildWasp();
@@ -545,11 +661,24 @@ function buildWorld() {
     ring.visible = !!(level.rules && level.rules.wasp);
     waspRings.push(ring); worldGroup.add(ring);
     const ghost = new THREE.Mesh(
-      new THREE.TorusGeometry(0.44, 0.05, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xff6a3a, depthTest: false, transparent: true, opacity: 0.75 }));
-    ghost.rotation.x = Math.PI / 2; ghost.renderOrder = 6;
+      new THREE.TorusGeometry(0.56, 0.07, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false, transparent: true, opacity: 0.95 }));
+    ghost.rotation.x = Math.PI / 2; ghost.renderOrder = 7;
     ghost.visible = ring.visible;
     waspNextRings.push(ghost); worldGroup.add(ghost);
+    // Translucent ghost wasp hovering the next cell, so the
+    // patrol step reads even under a canopy (M4 NO-GO fix).
+    const gw = new THREE.Group();
+    const gbody = ball(0.2, new THREE.MeshBasicMaterial({
+      color: 0xff7a1a, transparent: true, opacity: 0.5, depthTest: false }), 10);
+    gbody.scale.set(1.5, 1, 1); gbody.renderOrder = 7;
+    gw.add(gbody);
+    const gcone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, depthTest: false }));
+    gcone.rotation.x = Math.PI; gcone.position.y = 0.62; gcone.renderOrder = 7;
+    gw.add(gcone);
+    gw.visible = ring.visible;
+    waspGhosts.push(gw); worldGroup.add(gw);
   });
   // Bobbing gold arrow over the tree Space would pick from,
   // so the pick target reads beside two trees (M1/M2 watch).
@@ -564,7 +693,7 @@ function buildWorld() {
   // keeper's four orthogonal cells, so "beside" reads at a
   // glance (M3 playtest NO-GO fix).
   pickRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.58, 0.06, 8, 28),
+    new THREE.TorusGeometry(0.46, 0.055, 8, 28),
     new THREE.MeshBasicMaterial({ color: 0xf2b01e, depthTest: false, transparent: true, opacity: 0.95 }));
   pickRing.rotation.x = Math.PI / 2;
   pickRing.renderOrder = 6;
@@ -577,7 +706,7 @@ function buildWorld() {
     // the M3 NO-GO, where thin rings hid under the leaves).
     const m = new THREE.Mesh(
       new THREE.CircleGeometry(0.46, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfdf3d8, depthTest: false, transparent: true, opacity: 0.38 }));
+      new THREE.MeshBasicMaterial({ color: 0xfff6da, depthTest: false, transparent: true, opacity: 0.6 }));
     m.rotation.x = -Math.PI / 2;
     m.renderOrder = 5;
     m.visible = false;
@@ -585,7 +714,7 @@ function buildWorld() {
     worldGroup.add(m);
   }
   keeperRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.5, 0.06, 8, 28),
+    new THREE.TorusGeometry(0.52, 0.085, 8, 28),
     new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.95 }));
   keeperRing.rotation.x = Math.PI / 2; keeperRing.renderOrder = 6;
   worldGroup.add(keeperRing);
@@ -611,7 +740,7 @@ function refreshApples() {
     if (present) {
       const stage = stageAt(entry.apple, state.moves);
       entry.mesh.material = appleMats[stage];
-      const s = stage === 2 ? 1.32 : stage === 0 ? 0.82 : 1.05;
+      const s = stage === 2 ? 1.3 : stage === 0 ? 0.82 : 1.05;
       entry.mesh.scale.setScalar(s);
     }
   }
@@ -663,7 +792,9 @@ function refreshPickRing() {
   if (cartRing) {
     const p = cellToWorld(level.cart.x, level.cart.y);
     cartRing.position.set(p.x, 0.09, p.z);
-    cartRing.visible = screen === 'play' && besideCart;
+    cartRing.visible = screen === 'play';
+    cartRing.material.opacity = besideCart ? 0.95 : 0.4;
+    cartRing.scale.setScalar(besideCart ? 1 : 0.82);
   }
   // Step pads: the four cells a step can reach (diagonals
   // do not count as beside a tree).
@@ -687,6 +818,11 @@ function refreshPickRing() {
         parts.push(state.crate.length
           ? 'Beside the cart (green ring) — Enter unloads.'
           : 'Beside the cart (green ring) — crate is empty.');
+      } else if (state.crate.length) {
+        const dx = level.cart.x - state.pos.x, dy = level.cart.y - state.pos.y;
+        const dir = Math.abs(dx) >= Math.abs(dy)
+          ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
+        parts.push(`Cart is ${dir} — stand on its green ring to unload.`);
       }
       if (ti === null) {
         const diagonal = level.trees.some((t) =>
@@ -958,9 +1094,9 @@ function act(action) {
     screen = 'lost';
     sfx.lose();
     const lines = {
-      dusk: [`Dusk takes the rows`, `The light went at ${state.moves} moves with ${state.deliveredRipe} of ${level.quota} gold carted. The fruit will keep till morning — the rank will not.`],
+      dusk: [`Dusk takes the rows`, `Dusk fell after ${level.budget} moves with ${state.deliveredRipe} of ${level.quota} gold carted. The fruit will keep till morning — the rank will not.`],
       bruised: ['The cart refuses the load', `Too much bruised fruit: ${state.deliveredBruised} delivered, ${level.maxBruised} forgiven. Pick gold, or not at all.`],
-      bare: ['The rows are bare', 'No ripe fruit remains that can meet the quota. Watch the blush — gold lasts only two moves.'],
+      bare: ['The rows are bare', 'No ripe fruit remains that can meet the quota. Watch the blush — gold lasts only three moves.'],
     };
     const [title, line] = lines[state.lostReason] || lines.dusk;
     $('lost-title').textContent = title;
@@ -1034,7 +1170,24 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (screen !== 'play') return;
-  if (k === 'tab') { e.preventDefault(); pickCycle++; refreshPickRing(); sfx.tick(); return; }
+  if (k === 'tab') {
+    e.preventDefault();
+    const targets = adjacentTargets();
+    if (targets.length > 1) {
+      pickCycle++;
+      refreshPickRing();
+      const tree = level.trees[pickNearestTarget()];
+      const dir = tree.x > state.pos.x ? 'east' : tree.x < state.pos.x ? 'west'
+        : tree.y > state.pos.y ? 'south' : 'north';
+      setReadout(`Pick target: the ${dir} tree. Space picks from it.`);
+    } else {
+      setReadout(targets.length
+        ? 'Only one tree is in reach — Tab has nothing to choose between.'
+        : 'No tree in reach — stand beside one (cream pad) first.');
+    }
+    sfx.tick();
+    return;
+  }
   if (k === 'p') { togglePause(); return; }
   if (paused) return;
   if (KEY_DIRS[k]) {
@@ -1177,17 +1330,23 @@ function frame(now) {
   const aspect = innerWidth / innerHeight;
   // Portrait: pull back with grid width so wide orchards
   // (VI is 9 across) never clip east/west (M2 size sweep).
-  const dist = span * (aspect < 0.8
-    ? 1.95 * Math.max(1, level.w / 7)
-    : aspect < 1.3 ? 1.62 : 1.38);
-  const height = dist * (aspect < 0.8 ? 0.72 : 0.56);
+  const dist = (screen === 'menu' ? Math.max(span, 14.5) : span) * (aspect < 0.8
+    ? 1.8 * Math.max(1, level.w / 7)
+    : aspect < 1.3 ? 1.45 : 1.2);
+  const height = dist * (aspect < 0.8 ? 0.72 : 0.52);
   trauma = Math.max(0, trauma - dt * 1.8);
   const shake = settings.reduceShake ? 0 : trauma * trauma * 0.22;
   camera.position.set(
     Math.sin(ang) * dist + (Math.random() - 0.5) * shake,
     height + (Math.random() - 0.5) * shake,
     Math.cos(ang) * dist);
-  camera.lookAt(0, 0.9, 0);
+  // Frame the rows right of the harvest card and low in the
+  // shot, so sky, hills and sun read above them (M5); the
+  // offset rotates with Q/E so turning keeps the framing.
+  const off = screen === 'menu' ? [-3.2, -1.0] : [-1.15, -1.05];
+  const ox = off[0] * Math.cos(ang) + off[1] * Math.sin(ang);
+  const oz = -off[0] * Math.sin(ang) + off[1] * Math.cos(ang);
+  camera.lookAt(ox, 0.75, oz);
   // Keeper step tween + idle bob.
   if (keeper) {
     if (keeperT < 1 && keeperFrom && keeperTo) {
@@ -1217,7 +1376,7 @@ function frame(now) {
     if (!entry.holder.visible) continue;
     const stage = stageAt(entry.apple, state.moves);
     if (stage === 2 && !settings.reduceFlash) {
-      const s = 1.32 + Math.sin(elapsed * 5) * 0.08;
+      const s = 1.3 + Math.sin(elapsed * 5) * 0.08;
       entry.mesh.scale.setScalar(s);
     }
   }
@@ -1227,9 +1386,7 @@ function frame(now) {
     const cell = waspAt(level, level.wasps[i], state.moves);
     const p = cellToWorld(cell.x, cell.y);
     mesh.position.lerp(new THREE.Vector3(
-      p.x + Math.sin(elapsed * 3.1 + i) * 0.1,
-      1.55 + Math.sin(elapsed * 6.3 + i * 2) * 0.09,
-      p.z + Math.cos(elapsed * 2.7 + i) * 0.1), Math.min(1, dt * 7));
+      p.x, 1.12 + Math.sin(elapsed * 6.3 + i * 2) * 0.06, p.z), Math.min(1, dt * 9));
     mesh.rotation.y = elapsed * 2.2 + i;
     if (waspRings[i]) {
       waspRings[i].position.set(p.x, 0.09, p.z);
@@ -1240,8 +1397,29 @@ function frame(now) {
       const next = waspAt(level, level.wasps[i], state.moves + 1);
       const np = cellToWorld(next.x, next.y);
       waspNextRings[i].position.set(np.x, 0.09, np.z);
+      waspNextRings[i].scale.setScalar(1 + Math.sin(elapsed * 5 + i) * 0.1);
+      if (waspGhosts[i]) {
+        waspGhosts[i].position.set(np.x, 1.12 + Math.sin(elapsed * 6.3 + i * 2) * 0.06, np.z);
+        waspGhosts[i].rotation.y = elapsed * 2.2 + i;
+      }
     }
   });
+  for (const cl of clouds) {
+    cl.position.x += cl.userData.speed * dt;
+    if (cl.position.x > 62) cl.position.x = -62;
+  }
+  for (const bird of birds) {
+    bird.position.x += bird.userData.speed * dt;
+    bird.position.y += Math.sin(elapsed * 7 + bird.userData.phase) * dt * 0.35;
+    bird.children.forEach((w, wi) => {
+      w.rotation.z = (wi ? 1 : -1) * (0.25 + Math.sin(elapsed * 9 + bird.userData.phase) * 0.45);
+    });
+    if (bird.position.x > 55) bird.position.x = -55;
+  }
+  if (motes) {
+    motes.rotation.y = elapsed * 0.016;
+    motes.position.y = Math.sin(elapsed * 0.6) * 0.14;
+  }
   // Particles.
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];

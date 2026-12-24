@@ -26,7 +26,7 @@ Meet the ripe quota before the move budget (dusk) runs out. Rank
 S/A/B is graded against solver par; bruised fruit caps the stamp.
 Every refusal is named and free.
 
-## Orchards (v0.4.0)
+## Orchards (v0.5.0)
 
 | # | Orchard | Quota | Par | Dusk |
 |---|---------|-------|-----|------|

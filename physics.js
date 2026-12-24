@@ -1,8 +1,8 @@
-// The Orchard Ladder v0.4.0 — pure deterministic sim.
+// The Orchard Ladder v0.5.0 — pure deterministic sim.
 // No DOM, no randomness: keeper movement, ripening, picking,
 // crate/cart verdicts and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 // The keeper walks a discrete orchard grid. Every action — step,
 // pick, unload, wait — costs one move, and every apple ripens
