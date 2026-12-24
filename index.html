@@ -6,7 +6,7 @@
 <title>The Orchard Ladder</title>
 <meta name="description" content="A 3D orchard harvest puzzle. Walk the rows, pick apples at gold ripeness, fill the crate and cart the quota home before dusk.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -32,9 +32,9 @@
     </div>
     <p id="hint"></p>
     <div id="rule-chips">
-      <span class="chip sealed">Crate weight · ?</span>
-      <span class="chip sealed">Wasp patrol · ?</span>
-      <span class="chip sealed">Wind gusts · ?</span>
+      <span class="chip sealed">Crate weight · VII</span>
+      <span class="chip sealed">Wasp patrol · VIII</span>
+      <span class="chip sealed">Wind gusts · IX</span>
     </div>
     <p id="pick-readout"></p>
     <p id="readout" role="status">The rows are quiet. Gold fruit is ripe fruit.</p>
@@ -62,9 +62,9 @@
     <button id="play-btn" class="cart-btn big"><span>Take up the crate</span></button>
     <div id="orchard-cards"></div>
     <div id="menu-chips">
-      <span class="chip sealed">Crate weight · ?</span>
-      <span class="chip sealed">Wasp patrol · ?</span>
-      <span class="chip sealed">Wind gusts · ?</span>
+      <span class="chip sealed">Crate weight · VII</span>
+      <span class="chip sealed">Wasp patrol · VIII</span>
+      <span class="chip sealed">Wind gusts · IX</span>
     </div>
     <div class="board-foot">
       <button id="how-btn" class="ghost-btn">How to harvest</button>
@@ -78,7 +78,7 @@
     <h2>How to harvest</h2>
     <p>Every step, pick, unload and wait costs a move — and every apple
     ripens one step per move: <strong>green</strong>, then
-    <strong>blush</strong>, then <strong>ripe gold</strong> for two moves,
+    <strong>blush</strong>, then <strong>ripe gold</strong> for three moves,
     then <strong>overripe</strong>. Picking gold scores; picking early or
     late bruises the fruit.</p>
     <p>Walk with <strong>WASD</strong> or the <strong>arrow keys</strong>
@@ -89,8 +89,12 @@
     and the cart refuses the load. Rank is graded against par.</p>
     <p><strong>Q/E</strong> turn the view, <strong>R</strong> starts again
     free, <strong>P</strong> pauses, <strong>M</strong> mutes. Every refusal
-    is named and free. Deeper rows will bind the sealed rules on the card —
-    crate weight, the wasp patrol and wind gusts — one at a time.</p>
+    is named and free. Deeper rows bind the rules on the card one at a
+    time: <strong>crate weight</strong> (VII — a heavy crate cannot climb
+    for high, haloed fruit), the <strong>wasp patrol</strong> (VIII —
+    picking on a red-ringed patch is refused) and <strong>wind
+    gusts</strong> (IX — a gust shakes down overripe and hanging gold;
+    fresh gold holds). X–XII bind all three.</p>
     <button class="cart-btn close-btn" data-close="how"><span>Back to the rows</span></button>
   </section>
 </div>
@@ -134,6 +138,6 @@
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

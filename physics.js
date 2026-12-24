@@ -1,8 +1,8 @@
-// The Orchard Ladder v0.3.0 — pure deterministic sim.
+// The Orchard Ladder v0.4.0 — pure deterministic sim.
 // No DOM, no randomness: keeper movement, ripening, picking,
 // crate/cart verdicts and ranks live here; the browser only
 // animates them.
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 // The keeper walks a discrete orchard grid. Every action — step,
 // pick, unload, wait — costs one move, and every apple ripens
@@ -15,16 +15,17 @@ export const VERSION = '0.3.0';
 // with no more bruised fruit delivered than the orchard allows.
 // S/A/B rank against solver par. Restart is free.
 //
-// Depth systems, defined + ablation-tested here but SEALED in
-// the UI at M1 (shown as "?" chips; taught VII/VIII/IX,
-// combined X-XII in the twelve-orchard plan). Apple/tree data
-// already carries the fields; they do not bind until unsealed:
+// Depth systems, UNSEALED at M4 (taught VII/VIII/IX alone,
+// combined X-XII; each level carries its rules field):
 //   crateWeight — a heavy crate (cap-1 or more aboard) cannot
 //                 climb for a high apple (apple.height 'high').
 //   wasp        — a wasp patrols deterministic cells; while it
-//                 hovers beside the keeper, picking is blocked.
-//   wind        — every gustEvery moves a gust shakes every
-//                 overripe apple down (it is lost).
+//                 hovers on or beside the keeper's cell,
+//                 picking is blocked.
+//   wind        — every gustEvery moves a gust shakes down
+//                 overripe fruit and any gold left hanging
+//                 (ripe for more than the move it turned);
+//                 fresh gold holds. Countdown is shown in UI.
 // Ripeness is visible state, never the move sequence. Par is a
 // count, certified by the BFS solver in tests/bot.js.
 
@@ -38,7 +39,7 @@ export function stageAt(apple, t) {
   const d = t - apple.ripeAt;
   if (d < -2) return 0;
   if (d < 0) return 1;
-  if (d < 2) return 2;
+  if (d < 3) return 2;
   return 3;
 }
 
@@ -95,7 +96,7 @@ export const LEVELS = [
       { path: [[1, 0], [0, 0], [0, 1], [0, 0]] },
     ],
     gustEvery: 5,
-    hint: 'No bruised fruit is accepted here. Gold lasts two moves — route so you arrive inside the window, and wait (.) when early.',
+    hint: 'No bruised fruit is accepted here. Gold lasts three moves — route so you arrive inside the window, and wait (.) when early.',
     sky: [0x6b9ccb, 0xefc184], fog: 0xdbb67f, sun: 0xffcb7d, ground: 0x6f9849,
     sunAt: [6, 7],
   },
@@ -132,7 +133,7 @@ export const LEVELS = [
       T(1, 3, [A(27), A(52)]),
     ],
     quota: 7, crateCap: 3, maxBruised: 0,
-    par: 43, budget: 54,
+    par: 38, budget: 54,
     wasps: [{ path: [[7, 5], [7, 4], [6, 5], [7, 4]] }],
     gustEvery: 5,
     hint: 'No bruised fruit, and seven gold will not fit two crates. Leave the far trees blushing while you cart the near ones home.',
@@ -154,7 +155,7 @@ export const LEVELS = [
       T(1, 1, [A(31), A(60)]),
     ],
     quota: 8, crateCap: 3, maxBruised: 0,
-    par: 48, budget: 62,
+    par: 45, budget: 62,
     wasps: [
       { path: [[8, 5], [8, 4], [7, 5], [8, 4]] },
       { path: [[0, 0], [1, 0], [0, 1], [1, 0]] },
@@ -178,11 +179,12 @@ export const LEVELS = [
       T(3, 4, [A(27, 'high'), A(58)]),
       T(1, 1, [A(31), A(62, 'high')]),
     ],
-    quota: 7, crateCap: 3, maxBruised: 1,
-    par: 38, budget: 48,
+    quota: 6, crateCap: 3, maxBruised: 1,
+    par: 38, budget: 50,
+    rules: { crateWeight: true },
     wasps: [{ path: [[8, 5], [8, 4], [7, 5], [8, 4]] }],
     gustEvery: 6,
-    hint: 'Half this fruit hangs high in the crown. Take high apples while the crate is light — a heavy crate will not climb for long.',
+    hint: 'Half this fruit hangs high in the crown, and now the crate binds: with two aboard it is too heavy to climb. Take high apples first, while the crate is light.',
     sky: [0x46618a, 0xd88450], fog: 0xae7a4e, sun: 0xff9648, ground: 0x55753a,
     plot: 0x6b8c46, disc: 0x7a9e52, ambient: 0.66, exposure: 1.06,
     sunAt: [4.2, 3.9],
@@ -202,13 +204,14 @@ export const LEVELS = [
       T(1, 2, [A(35), A(68)]),
     ],
     quota: 8, crateCap: 3, maxBruised: 0,
-    par: 53, budget: 67,
+    par: 47, budget: 60,
+    rules: { wasp: true },
     wasps: [
-      { path: [[5, 3], [5, 2], [6, 3], [5, 4]] },
-      { path: [[3, 3], [3, 4], [2, 3], [3, 2]] },
+      { path: [[3, 1], [4, 0], [5, 1], [4, 2]] },
+      { path: [[5, 5], [6, 6], [7, 5], [6, 4]] },
     ],
     gustEvery: 6,
-    hint: 'Wasps work these rows now. Watch where one hovers before you reach in — soon picking at its shoulder will stir it.',
+    hint: 'Wasps work these rows now, circling their trees. Picking while one hovers on or beside your patch is refused — wait a move or step around.',
     sky: [0x415a82, 0xd17a48], fog: 0xa47046, sun: 0xff8e42, ground: 0x4f6e35,
     plot: 0x648544, disc: 0x739750, ambient: 0.65, exposure: 1.07,
     sunAt: [4.0, 3.6],
@@ -227,11 +230,12 @@ export const LEVELS = [
       T(3, 4, [A(31, 'high'), A(62)]),
       T(1, 4, [A(35), A(66)]),
     ],
-    quota: 8, crateCap: 3, maxBruised: 0,
-    par: 55, budget: 69,
+    quota: 9, crateCap: 3, maxBruised: 0,
+    par: 63, budget: 76,
+    rules: { wind: true },
     wasps: [{ path: [[9, 5], [9, 4], [8, 5], [9, 4]] }],
     gustEvery: 4,
-    hint: 'Gusts roll off the hill and the overripe fruit trembles. Leave nothing to rot — soon the wind will shake it down.',
+    hint: 'Gusts roll off the hill every four moves. A gust shakes down overripe fruit and any gold left hanging — fresh gold holds, so pick before the gust, not after.',
     sky: [0x3c5278, 0xc97042], fog: 0x9a6840, sun: 0xff863c, ground: 0x4a6832,
     plot: 0x5e7f3e, disc: 0x6d904a, ambient: 0.64, exposure: 1.08,
     sunAt: [3.8, 3.3],
@@ -252,7 +256,8 @@ export const LEVELS = [
       T(1, 1, [A(39), A(74, 'high')]),
     ],
     quota: 10, crateCap: 3, maxBruised: 0,
-    par: 68, budget: 85,
+    par: 72, budget: 86,
+    rules: { crateWeight: true, wasp: true, wind: true },
     wasps: [
       { path: [[5, 3], [5, 2], [6, 3], [5, 4]] },
       { path: [[3, 3], [3, 4], [2, 3], [3, 2]] },
@@ -279,7 +284,8 @@ export const LEVELS = [
       T(2, 3, [A(39, 'high'), A(76)]),
     ],
     quota: 10, crateCap: 3, maxBruised: 0,
-    par: 61, budget: 76,
+    par: 72, budget: 86,
+    rules: { crateWeight: true, wasp: true, wind: true },
     wasps: [
       { path: [[5, 6], [6, 6], [5, 5], [4, 6]] },
       { path: [[9, 0], [8, 0], [9, 1], [8, 0]] },
@@ -307,7 +313,8 @@ export const LEVELS = [
       T(1, 1, [A(33, 'high'), A(66)]),
     ],
     quota: 10, crateCap: 3, maxBruised: 0,
-    par: 64, budget: 76,
+    par: 64, budget: 78,
+    rules: { crateWeight: true, wasp: true, wind: true },
     wasps: [
       { path: [[5, 3], [5, 2], [6, 3], [5, 4]] },
       { path: [[3, 3], [3, 4], [2, 3], [3, 2]] },
@@ -399,18 +406,20 @@ export function rankFor(level, moves, bruised) {
 
 const deny = (state, denial) => ({ ok: false, state, denial });
 
-// After a paid action: wind gusts (only when unsealed) shake
-// overripe fruit down, then dusk / bare-orchard losses settle.
+// After a paid action: wind gusts (where the rule binds)
+// shake down overripe fruit and gold left hanging past the
+// move it turned, then dusk / bare-orchard losses settle.
 function settle(state, rules, events) {
   const level = levelByN(state.level);
   if (rules.wind && level.gustEvery && state.moves % level.gustEvery === 0) {
     let fallen = 0;
     state.trees = state.trees.map((remaining, ti) => remaining.filter((idx) => {
-      const over = stageAt(level.trees[ti].apples[idx], state.moves) === 3;
-      if (over) fallen++;
-      return !over;
+      const a = level.trees[ti].apples[idx];
+      const shaken = state.moves - a.ripeAt >= 1 && stageAt(a, state.moves) >= 2;
+      if (shaken) fallen++;
+      return !shaken;
     }));
-    if (fallen) events.push({ type: 'gust', fallen });
+    events.push({ type: 'gust', fallen });
   }
   if (state.status !== 'playing') return state;
   if (state.moves > level.budget) {
@@ -435,8 +444,7 @@ function settle(state, rules, events) {
 // Denials are named and free: the returned state is the input
 // state, untouched, and no move is spent (nothing ripens).
 // Successful actions return a fresh state. rulesOverride exists
-// for ablation tests of the sealed depth systems; shipped
-// levels carry no rules at M1, so nothing binds in play yet.
+// for ablation tests; shipped levels VII-XII carry their rules.
 export function applyAction(input, action, rulesOverride) {
   const level = levelByN(input.level);
   const rules = rulesOverride !== undefined ? rulesOverride : (level.rules || {});
@@ -488,8 +496,11 @@ export function applyAction(input, action, rulesOverride) {
       if (!target) {
         return deny(input, 'That tree is bare — every apple is already picked.');
       }
-      if (rules.wasp && level.wasps.some((w) => adjacent(waspAt(level, w, state.moves), state.pos))) {
-        return deny(input, 'A wasp hovers at your shoulder — picking now would stir it. Wait or step away.');
+      if (rules.wasp && level.wasps.some((w) => {
+        const c = waspAt(level, w, state.moves);
+        return Math.abs(c.x - state.pos.x) + Math.abs(c.y - state.pos.y) <= 1;
+      })) {
+        return deny(input, 'A wasp hovers on your patch — picking now would stir it. Wait a move or step away.');
       }
       if (rules.crateWeight && target.apple.height === 'high' &&
           state.crate.length >= level.crateCap - 1) {

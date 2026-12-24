@@ -52,6 +52,10 @@ body {
 .pip.carried { background: radial-gradient(circle at 35% 32%, #ffd9d0, #c8452c 75%); border-color: #8c2f1d; }
 #hint { font-size: 14.5px; line-height: 1.4; margin: 9px 0 8px; color: #43512c; }
 #rule-chips, #menu-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip.live {
+  background: linear-gradient(180deg, #f6d98a, #e8b84a);
+  color: #4a2c10; border-color: #8a5a1c; font-weight: 700;
+}
 .chip {
   font-size: 12px; font-variant: small-caps; letter-spacing: .06em;
   border: 1.5px dashed #97793f; color: #6e5626; border-radius: 999px;

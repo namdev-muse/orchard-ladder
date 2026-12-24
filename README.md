@@ -12,7 +12,7 @@ gold moment, fill the crate and cart the quota home before dusk.
 
 Every step, pick, unload and wait costs a move — and every apple
 ripens one step per move: **green → blush → ripe gold → overripe**.
-Gold lasts two moves; blush warns for the two before. Picking gold
+Gold lasts three moves; blush warns for the two before. Picking gold
 scores; picking early or late bruises the fruit, and the cart
 forgives only so much bruising.
 
@@ -26,7 +26,7 @@ Meet the ripe quota before the move budget (dusk) runs out. Rank
 S/A/B is graded against solver par; bruised fruit caps the stamp.
 Every refusal is named and free.
 
-## Orchards (v0.3.0)
+## Orchards (v0.4.0)
 
 | # | Orchard | Quota | Par | Dusk |
 |---|---------|-------|-----|------|
@@ -34,14 +34,14 @@ Every refusal is named and free.
 | II | The Blush Rows | 4 gold | 16 | 22 |
 | III | The Keeper's Round | 5 gold, no bruising | 24 | 31 |
 | IV | The Long Rows | 5 gold | 29 | 37 |
-| V | The Amber Rows | 7 gold, no bruising | 43 | 54 |
-| VI | The Dusk Rows | 8 gold, no bruising | 48 | 62 |
-| VII | The Ladder Rows | 7 gold | 38 | 48 |
-| VIII | The Wasp Rows | 8 gold, no bruising | 53 | 67 |
-| IX | The Wind Rows | 8 gold, no bruising | 55 | 69 |
-| X | The Heavy Rows | 10 gold, no bruising | 68 | 85 |
-| XI | The Lantern Rows | 10 gold, no bruising | 61 | 76 |
-| XII | The Last Rows | 10 gold, no bruising | 64 | 76 |
+| V | The Amber Rows | 7 gold, no bruising | 38 | 54 |
+| VI | The Dusk Rows | 8 gold, no bruising | 45 | 62 |
+| VII | The Ladder Rows | 6 gold, crate weight | 38 | 50 |
+| VIII | The Wasp Rows | 8 gold, no bruising, wasps | 47 | 60 |
+| IX | The Wind Rows | 9 gold, no bruising, wind | 63 | 76 |
+| X | The Heavy Rows | 10 gold, no bruising, all rules | 72 | 86 |
+| XI | The Lantern Rows | 10 gold, no bruising, all rules | 72 | 86 |
+| XII | The Last Rows | 10 gold, no bruising, all rules | 64 | 78 |
 
 Pars are certified by an exact A* solver in `tests/bot.js`
 (admissible heuristic: picks + unloads + travel still owed); a
@@ -53,16 +53,25 @@ rows relight toward evening orchard by orchard — delivered
 fruit piles crate by crate in the cart, and a bobbing gold
 arrow marks the tree Space would pick from.
 
-Orchards VII–XII complete the twelve: a sawtooth rest at VII
-(par 38, half the fruit high in the crown), the wasp rows and
-wind rows foreshadowing their sealed rules, then X–XII combining
-high fruit, patrols and gusts as the light fails to lamplight.
-The deeper rows will bind the sealed rules shown as "?" chips on
-the harvest card, one at a time: **crate weight** (a heavy crate cannot
-climb for high apples), the **wasp patrol** (no picking while it
-hovers at your shoulder) and **wind gusts** (overripe fruit shakes
-down). The rules are already defined and ablation-tested in
-`physics.js`; they simply do not bind yet.
+Orchards VII–XII bind the depth rules one at a time, then all
+together: **crate weight** at VII (with two aboard the crate is
+too heavy to climb for high, haloed fruit — take high apples
+while the crate is light), the **wasp patrol** at VIII (wasps
+circle their trees; picking while one hovers on or beside your
+patch — the red ring — is refused), and **wind gusts** at IX
+(every four moves a gust shakes down overripe fruit and any
+gold left hanging; fresh gold holds, and the harvest card
+counts the gust down). X–XII bind all three. Ablation-tested:
+with the rules switched off, every orchard VII–XII solves
+strictly under its par (35/46/60/68/61/62 against
+38/47/63/72/72/64), and an identity-blind greedy bot that
+ignores height, wasps and gusts loses all six.
+
+The keeper's own patch is ringed white, the four step cells are
+cream pads drawn through the canopies (diagonals are not
+beside), and the cart rings green only when Enter will really
+unload — the harvest card names what Space and Enter would do
+before you press them.
 
 ## Tech
 

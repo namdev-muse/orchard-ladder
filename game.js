@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.3.0 — 3D orchard harvest puzzle.
+// The Orchard Ladder v0.4.0 — 3D orchard harvest puzzle.
 // Late-afternoon orchard: authored trees with ripening apples,
 // mown grass rows, wooden cart, ladder, stone wall and hills.
 // The pure sim lives in physics.js; this file renders + animates.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, LEVELS, STAGES, levelByN, createState, applyAction,
   stageAt, adjacent, pickTarget, waspAt,
-} from './physics.js?v=0.3.0';
+} from './physics.js?v=0.4.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -47,6 +47,7 @@ const sfx = {
   thunk: () => { tone(95, 0.16, 'sine', 0.3, 60); tone(420, 0.08, 'triangle', 0.07, 300, 0.03); },
   denial: () => tone(130, 0.14, 'square', 0.06, 105),
   tick: () => tone(880, 0.04, 'sine', 0.05),
+  gust: () => tone(320, 0.5, 'triangle', 0.1, 140),
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.32, 'triangle', 0.16, null, i * 0.11)),
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.3, 'triangle', 0.13, null, i * 0.14)),
 };
@@ -145,6 +146,10 @@ let pickArrow = null;
 let pickRing = null;
 let stepMarkers = [];
 let waspMeshes = [];
+let waspRings = [];
+let waspNextRings = [];
+let keeperRing = null;
+let cartRing = null;
 let camAngle = 0.0; let camAngleTarget = 0.0;
 let trauma = 0;
 const cellToWorld = (x, y) => new THREE.Vector3(
@@ -254,6 +259,14 @@ function buildTree(ti, tree) {
     leaf.position.set(mesh.position.x + 0.09, y + 0.2, mesh.position.z);
     const holder = new THREE.Group();
     holder.add(mesh, stem, leaf);
+    if (high) { // pale halo: high fruit reads at a glance (M4)
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.34, 0.028, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfdf3d8, transparent: true, opacity: 0.85 }));
+      halo.position.copy(mesh.position);
+      halo.rotation.x = Math.PI / 2.4;
+      holder.add(halo);
+    }
     holder.userData = { tree: ti, appleIdx: idx, baseY: y };
     g.add(holder);
     appleMeshes.set(`${ti}:${idx}`, { holder, mesh, apple });
@@ -390,6 +403,13 @@ function buildWasp() {
   const stripe = ball(0.175, M.iron, 10);
   stripe.scale.set(0.45, 1.02, 1.02); stripe.position.x = -0.03;
   g.add(stripe);
+  const stripe2 = ball(0.16, M.iron, 10);
+  stripe2.scale.set(0.4, 1.02, 1.02); stripe2.position.x = 0.14;
+  g.add(stripe2);
+  const sting = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), M.iron);
+  sting.rotation.z = Math.PI / 2; sting.position.x = -0.34;
+  g.add(sting);
+  g.scale.setScalar(1.55);
   const wingMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, transparent: true, opacity: 0.45, roughness: 0.2 });
   for (const sz of [-0.17, 0.17]) {
@@ -411,6 +431,8 @@ function buildWorld() {
   appleMeshes = new Map();
   foliageGroups = [];
   waspMeshes = [];
+  waspRings = [];
+  waspNextRings = [];
   skyDome.material.map = skyTexture(level.sky[0], level.sky[1]);
   skyDome.material.needsUpdate = true;
   scene.fog = new THREE.Fog(level.fog, 34, 95);
@@ -509,8 +531,25 @@ function buildWorld() {
   worldGroup.add(keeper);
   level.wasps.forEach(() => {
     const w = buildWasp();
+    // Wasps only appear where their rule binds (VIII, X-XII):
+    // an ambient wasp elsewhere would teach the wrong lesson.
+    w.visible = !!(level.rules && level.rules.wasp);
     waspMeshes.push(w);
     worldGroup.add(w);
+    // Danger ring on the wasp's cell + faint ghost on its next
+    // cell, only where the wasp rule binds (M4 legibility).
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.52, 0.055, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xd83a22, depthTest: false, transparent: true, opacity: 0.9 }));
+    ring.rotation.x = Math.PI / 2; ring.renderOrder = 6;
+    ring.visible = !!(level.rules && level.rules.wasp);
+    waspRings.push(ring); worldGroup.add(ring);
+    const ghost = new THREE.Mesh(
+      new THREE.TorusGeometry(0.4, 0.035, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xd83a22, depthTest: false, transparent: true, opacity: 0.35 }));
+    ghost.rotation.x = Math.PI / 2; ghost.renderOrder = 6;
+    ghost.visible = ring.visible;
+    waspNextRings.push(ghost); worldGroup.add(ghost);
   });
   // Bobbing gold arrow over the tree Space would pick from,
   // so the pick target reads beside two trees (M1/M2 watch).
@@ -533,14 +572,29 @@ function buildWorld() {
   worldGroup.add(pickRing);
   stepMarkers = [];
   for (let i = 0; i < 4; i++) {
+    // Filled cream pads, drawn through canopies: the four cells
+    // a step can reach; diagonals are not beside (M4 fix for
+    // the M3 NO-GO, where thin rings hid under the leaves).
     const m = new THREE.Mesh(
-      new THREE.TorusGeometry(0.34, 0.035, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfdf3d8, transparent: true, opacity: 0.55 }));
-    m.rotation.x = Math.PI / 2;
+      new THREE.CircleGeometry(0.46, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfdf3d8, depthTest: false, transparent: true, opacity: 0.38 }));
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 5;
     m.visible = false;
     stepMarkers.push(m);
     worldGroup.add(m);
   }
+  keeperRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.5, 0.06, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.95 }));
+  keeperRing.rotation.x = Math.PI / 2; keeperRing.renderOrder = 6;
+  worldGroup.add(keeperRing);
+  cartRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.72, 0.07, 8, 32),
+    new THREE.MeshBasicMaterial({ color: 0x7dd84a, depthTest: false, transparent: true, opacity: 0.95 }));
+  cartRing.rotation.x = Math.PI / 2; cartRing.renderOrder = 6;
+  cartRing.visible = false;
+  worldGroup.add(cartRing);
   scene.add(worldGroup);
   refreshApples();
   refreshCrate();
@@ -590,7 +644,20 @@ function refreshPickRing() {
     pickArrow.position.set(p.x, 3.95, p.z);
     if (pickRing) pickRing.position.set(p.x, 0.09, p.z);
   }
-  // Step markers: the four cells a step can reach (diagonals
+  // Keeper ring: your own patch, always visible through leaves.
+  if (keeperRing) {
+    const p = cellToWorld(state.pos.x, state.pos.y);
+    keeperRing.position.set(p.x, 0.09, p.z);
+    keeperRing.visible = screen === 'play';
+  }
+  // Cart ring: green only when Enter will really unload.
+  const besideCart = adjacent(state.pos, level.cart);
+  if (cartRing) {
+    const p = cellToWorld(level.cart.x, level.cart.y);
+    cartRing.position.set(p.x, 0.09, p.z);
+    cartRing.visible = screen === 'play' && besideCart;
+  }
+  // Step pads: the four cells a step can reach (diagonals
   // do not count as beside a tree).
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   stepMarkers.forEach((m, i) => {
@@ -601,16 +668,52 @@ function refreshPickRing() {
     m.visible = ok;
     if (ok) { const p = cellToWorld(nx, ny); m.position.set(p.x, 0.07, p.z); }
   });
-  // Name what Space would do, so a bruise is never a surprise.
+  // Name what Space/Enter would do, so nothing is a surprise.
   const el = $('pick-readout');
   if (el) {
     if (screen !== 'play') el.textContent = '';
-    else if (ti === null) el.textContent = 'Stand beside a tree (on a cream ring) to pick.';
     else {
-      const target = pickTarget(state, ti);
-      el.textContent = !target ? 'That tree is bare.'
-        : target.stage === 2 ? 'Space picks GOLD from the ringed tree.'
-        : `Space would pick ${STAGES[target.stage]} from the ringed tree — it would bruise.`;
+      const rules = level.rules || {};
+      const parts = [];
+      if (besideCart) {
+        parts.push(state.crate.length
+          ? 'Beside the cart (green ring) — Enter unloads.'
+          : 'Beside the cart (green ring) — crate is empty.');
+      }
+      if (ti === null) {
+        const diagonal = level.trees.some((t) =>
+          Math.abs(t.x - state.pos.x) === 1 && Math.abs(t.y - state.pos.y) === 1);
+        parts.push(diagonal
+          ? 'Diagonal to a tree does not count — step onto a cream pad beside it to pick.'
+          : 'Stand beside a tree (on a cream pad) to pick.');
+      } else {
+        const tree = level.trees[ti];
+        const dir = tree.x > state.pos.x ? 'east' : tree.x < state.pos.x ? 'west'
+          : tree.y > state.pos.y ? 'south' : 'north';
+        const target = pickTarget(state, ti);
+        if (!target) parts.push(`The ${dir} tree is bare.`);
+        else {
+          const high = target.apple.height === 'high';
+          let line = target.stage === 2
+            ? `Space picks GOLD (${high ? 'high' : 'low'}) from the ${dir} tree.`
+            : `Space would pick ${STAGES[target.stage]} (${high ? 'high' : 'low'}) from the ${dir} tree — it would bruise.`;
+          if (rules.crateWeight && high && state.crate.length >= level.crateCap - 1) {
+            line += ' Crate too heavy to climb — unload first.';
+          }
+          if (rules.wasp && level.wasps.some((w) => {
+            const c = waspAt(level, w, state.moves);
+            return Math.abs(c.x - state.pos.x) + Math.abs(c.y - state.pos.y) <= 1;
+          })) line += ' A wasp is on your patch — picking is refused this move.';
+          parts.push(line);
+        }
+      }
+      if (rules.wind) {
+        const gustIn = level.gustEvery - (state.moves % level.gustEvery);
+        parts.push(gustIn === 1
+          ? 'Gust next move — hanging gold will shake down!'
+          : `Gust in ${gustIn} moves.`);
+      }
+      el.textContent = parts.join(' ');
     }
   }
 }
@@ -701,6 +804,13 @@ function refreshHUD() {
     p.title = `${state.deliveredBruised} bruised delivered`;
     qp.appendChild(p);
   }
+  // Live rule chips: binding rules named, the rest sealed.
+  const rules = level.rules || {};
+  const gustIn = level.gustEvery - (state.moves % level.gustEvery);
+  $('rule-chips').innerHTML =
+    `<span class="chip${rules.crateWeight ? ' live' : ' sealed'}">Crate weight${rules.crateWeight ? ` · ${state.crate.length}/${level.crateCap}${state.crate.length >= level.crateCap - 1 ? ' heavy' : ''}` : ' · VII'}</span>` +
+    `<span class="chip${rules.wasp ? ' live' : ' sealed'}">Wasp patrol${rules.wasp ? ' · red ring' : ' · VIII'}</span>` +
+    `<span class="chip${rules.wind ? ' live' : ' sealed'}">Wind gusts${rules.wind ? ` · in ${gustIn}` : ' · IX'}</span>`;
   const cp = $('crate-pips'); cp.innerHTML = '';
   for (let i = 0; i < level.crateCap; i++) {
     const p = document.createElement('span');
@@ -806,6 +916,17 @@ function act(action) {
     setReadout(`Unloaded ${ev.ripe} gold${ev.bruised ? ` and ${ev.bruised} bruised` : ''}. ` +
       `Cart ${state.deliveredRipe}/${level.quota}.`);
     if (state.status === 'playing') showBanner(`${state.deliveredRipe} of ${level.quota} carted`);
+  }
+  const gust = (res.events || []).find((e) => e.type === 'gust');
+  if (gust) {
+    sfx.gust();
+    showBanner(gust.fallen ? `Gust! ${gust.fallen} shaken down` : 'A gust rolls through');
+    level.trees.forEach((t) => {
+      const p = cellToWorld(t.x, t.y); p.y = 2.2; burst(p, 5);
+    });
+    if (gust.fallen) {
+      setReadout(`The gust shook ${gust.fallen} hanging apple${gust.fallen > 1 ? 's' : ''} down. Fresh gold holds; hanging gold falls.`);
+    }
   }
   refreshApples(); refreshCrate(); refreshCart(); refreshHUD(); refreshPickRing();
   if (state.status === 'won') {
@@ -1082,7 +1203,8 @@ function frame(now) {
       entry.mesh.scale.setScalar(s);
     }
   }
-  // Wasps hover their patrol cells (sealed rule: ambient at M1).
+  // Wasps hover their patrol cells; where the rule binds, a
+  // red danger ring marks the cell and a ghost the next one.
   waspMeshes.forEach((mesh, i) => {
     const cell = waspAt(level, level.wasps[i], state.moves);
     const p = cellToWorld(cell.x, cell.y);
@@ -1091,6 +1213,16 @@ function frame(now) {
       1.55 + Math.sin(elapsed * 6.3 + i * 2) * 0.09,
       p.z + Math.cos(elapsed * 2.7 + i) * 0.22), Math.min(1, dt * 3));
     mesh.rotation.y = elapsed * 2.2 + i;
+    if (waspRings[i]) {
+      waspRings[i].position.set(p.x, 0.09, p.z);
+      const pulse = 1 + Math.sin(elapsed * 5 + i) * 0.07;
+      waspRings[i].scale.setScalar(pulse);
+    }
+    if (waspNextRings[i]) {
+      const next = waspAt(level, level.wasps[i], state.moves + 1);
+      const np = cellToWorld(next.x, next.y);
+      waspNextRings[i].position.set(np.x, 0.09, np.z);
+    }
   });
   // Particles.
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -1144,6 +1276,11 @@ window.__orchard = {
     rank: state.rank,
     readout: $('readout').textContent,
     sealedChips: document.querySelectorAll('#rule-chips .chip.sealed').length,
+    liveChips: document.querySelectorAll('#rule-chips .chip.live').length,
+    besideCart: adjacent(state.pos, level.cart),
+    gustIn: level.rules && level.rules.wind
+      ? level.gustEvery - (state.moves % level.gustEvery) : null,
+    pickReadout: $('pick-readout').textContent,
     pickTarget: pickNearestTarget(),
     cartPile: cartApples ? cartApples.children.length : 0,
   }),
