@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.2.0 — shared headless-browser harness
+// The Orchard Ladder v0.3.0 — shared headless-browser harness
 // for render-check / screenshots. Serves the game dir over local
 // HTTP. The headless browser cannot reach the CDN through this VM's
 // proxy, so the pinned Three.js module is fetched via curl (which

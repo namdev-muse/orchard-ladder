@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.2.0 — smoke tests for the pure sim:
+// The Orchard Ladder v0.3.0 — smoke tests for the pure sim:
 // actions, ripening stages, named free denials, crate/cart
 // verdicts, ranks, dusk/bruised/bare losses, immutability,
 // sealed depth-system ablation (crate weight / wasp / wind).
@@ -13,10 +13,10 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.2.0', VERSION === '0.2.0', VERSION);
-check('six orchards at M2', LEVELS.length === 6);
-check('pars 11/16/24/29/43/48', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,43,48]');
-check('budgets 17/22/31/37/54/62', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,54,62]');
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('twelve orchards at M3', LEVELS.length === 12);
+check('pars certified I-XII', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,43,48,38,53,55,68,61,64]');
+check('budgets I-XII', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,54,62,48,67,69,85,76,76]');
 for (const level of LEVELS) {
   check(`orchard ${level.n} quota within apple count`,
     level.quota <= level.trees.reduce((s, t) => s + t.apples.length, 0));
@@ -40,6 +40,16 @@ for (const level of LEVELS.slice(3)) {
 check('bruise allowance tightens IV->VI',
   LEVELS[3].maxBruised === 1 && LEVELS[4].maxBruised === 0 && LEVELS[5].maxBruised === 0);
 check('grids grow IV-VI', LEVELS[3].w * LEVELS[3].h < LEVELS[5].w * LEVELS[5].h);
+// M3 shape: VII-XII foreshadow the sealed systems (high fruit,
+// wasp paths, gust cadence) while still sealed; sawtooth VII dip.
+check('VII foreshadows crate weight (half the fruit high)',
+  LEVELS[6].trees.flatMap((t) => t.apples).filter((a) => a.height === 'high').length >= 8);
+check('VIII foreshadows wasps (two patrols)', LEVELS[7].wasps.length === 2);
+check('IX foreshadows wind (gustEvery 4)', LEVELS[8].gustEvery === 4);
+check('XII combines (three wasps, gustEvery 4)',
+  LEVELS[11].wasps.length === 3 && LEVELS[11].gustEvery === 4);
+check('sawtooth: VII par dips below VI', LEVELS[6].par < LEVELS[5].par);
+check('dusk deepens VII-XII (sun colour)', (LEVELS[6].sun & 0xff) > (LEVELS[11].sun & 0xff));
 check('evening relight deepens IV-VI',
   LEVELS[3].ambient > LEVELS[4].ambient && LEVELS[4].ambient > LEVELS[5].ambient &&
   LEVELS[3].exposure > LEVELS[5].exposure);

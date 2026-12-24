@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.2.0 — bot harness: exact A* solver certifies
+// The Orchard Ladder v0.3.0 — bot harness: exact A* solver certifies
 // par per orchard; seeded random bot clears ~0%; one-strategy
 // bots (always-pick-nearest, never-unload-early, no-input) fail.
 import {
@@ -40,7 +40,24 @@ function heuristic(level, s) {
     });
     if (!isFinite(travel)) travel = distCart;
   }
-  return need + unloads + travel;
+  let bound = need + unloads + travel;
+  if (need > 0) {
+    // Ripeness bound: the need-th future gold pick cannot start
+    // before the need-th earliest remaining ripeAt, and a final
+    // unload must still follow it.
+    const ripeAts = [];
+    level.trees.forEach((tree, ti) => {
+      for (const idx of s.trees[ti]) {
+        const a = tree.apples[idx];
+        if (s.moves - a.ripeAt < 2) ripeAts.push(a.ripeAt);
+      }
+    });
+    ripeAts.sort((a, b) => a - b);
+    if (ripeAts.length >= need) {
+      bound = Math.max(bound, ripeAts[need - 1] + 2 - s.moves);
+    }
+  }
+  return bound;
 }
 function solve(level) {
   const start = createState(level.n);
@@ -81,6 +98,10 @@ function solve(level) {
       if (!r.ok) continue;
       if (r.state.status === 'won') return { moves: r.state.moves, path: [...path, a] };
       if (r.state.status !== 'playing' || r.state.moves > level.budget) continue;
+      // Dead prune: bruised fruit aboard beyond the allowance can
+      // never be unloaded without losing, and quota needs unloads.
+      const bruisedAboard = r.state.crate.filter((c) => !c.ripe).length;
+      if (r.state.deliveredBruised + bruisedAboard > level.maxBruised) continue;
       const k = stateKey(r.state);
       if (r.state.moves >= (best.get(k) ?? Infinity)) continue;
       best.set(k, r.state.moves);
