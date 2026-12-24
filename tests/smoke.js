@@ -1,7 +1,7 @@
-// The Orchard Ladder v0.3.0 — smoke tests for the pure sim:
+// The Orchard Ladder v0.4.0 — smoke tests for the pure sim:
 // actions, ripening stages, named free denials, crate/cart
 // verdicts, ranks, dusk/bruised/bare losses, immutability,
-// sealed depth-system ablation (crate weight / wasp / wind).
+// unsealed depth systems (crate weight / wasp / wind).
 import {
   VERSION, LEVELS, STAGES, createState, applyAction, legalActions,
   stageAt, rankFor, pickTarget, waspAt, levelByN,
@@ -13,18 +13,18 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
-check('twelve orchards at M3', LEVELS.length === 12);
-check('pars certified I-XII', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,43,48,38,53,55,68,61,64]');
-check('budgets I-XII', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,54,62,48,67,69,85,76,76]');
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
+check('twelve orchards at M4', LEVELS.length === 12);
+check('pars certified I-XII', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,38,45,38,47,63,72,72,64]');
+check('budgets I-XII', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,54,62,50,60,76,86,86,78]');
 for (const level of LEVELS) {
   check(`orchard ${level.n} quota within apple count`,
     level.quota <= level.trees.reduce((s, t) => s + t.apples.length, 0));
   check(`orchard ${level.n} apples carry ripeAt/height`,
     level.trees.every((t) => t.apples.every((a) =>
       a.ripeAt >= 0 && (a.height === 'low' || a.height === 'high'))));
-  check(`orchard ${level.n} carries wasp + gust data (sealed)`,
-    level.wasps.length >= 1 && level.gustEvery >= 4 && !level.rules);
+  check(`orchard ${level.n} carries wasp + gust data`,
+    level.wasps.length >= 1 && level.gustEvery >= 4);
   check(`orchard ${level.n} hint teaches one thing`, level.hint.length > 20);
   check(`orchard ${level.n} start/cart/trees inside grid`,
     level.trees.every((t) => t.x >= 0 && t.y >= 0 && t.x < level.w && t.y < level.h));
@@ -35,17 +35,25 @@ for (const level of LEVELS) {
 // to none, grids grow, rows relight toward evening.
 for (const level of LEVELS.slice(3)) {
   check(`orchard ${level.n} quota forces two return trips`,
-    level.quota > level.crateCap && level.quota % level.crateCap !== 0);
+    level.quota > level.crateCap);
 }
+check('never-unload-early cannot clear non-multiple quotas IV-VI/VIII/X-XII',
+  [4, 5, 6, 8, 10, 11, 12].every((n) => levelByN(n).quota % 3 !== 0));
 check('bruise allowance tightens IV->VI',
   LEVELS[3].maxBruised === 1 && LEVELS[4].maxBruised === 0 && LEVELS[5].maxBruised === 0);
 check('grids grow IV-VI', LEVELS[3].w * LEVELS[3].h < LEVELS[5].w * LEVELS[5].h);
-// M3 shape: VII-XII foreshadow the sealed systems (high fruit,
-// wasp paths, gust cadence) while still sealed; sawtooth VII dip.
-check('VII foreshadows crate weight (half the fruit high)',
+// M4 shape: VII/VIII/IX each bind one depth system alone,
+// X-XII bind all three; I-VI bind none.
+check('VII binds crate weight alone (half the fruit high)',
+  LEVELS[6].rules.crateWeight && !LEVELS[6].rules.wasp && !LEVELS[6].rules.wind &&
   LEVELS[6].trees.flatMap((t) => t.apples).filter((a) => a.height === 'high').length >= 8);
-check('VIII foreshadows wasps (two patrols)', LEVELS[7].wasps.length === 2);
-check('IX foreshadows wind (gustEvery 4)', LEVELS[8].gustEvery === 4);
+check('VIII binds wasp alone (two patrols circling trees)',
+  LEVELS[7].rules.wasp && !LEVELS[7].rules.crateWeight && LEVELS[7].wasps.length === 2);
+check('IX binds wind alone (gustEvery 4)',
+  LEVELS[8].rules.wind && !LEVELS[8].rules.wasp && LEVELS[8].gustEvery === 4);
+check('X-XII bind all three systems',
+  LEVELS.slice(9).every((l) => l.rules.crateWeight && l.rules.wasp && l.rules.wind));
+check('I-VI bind no depth system', LEVELS.slice(0, 6).every((l) => !l.rules));
 check('XII combines (three wasps, gustEvery 4)',
   LEVELS[11].wasps.length === 3 && LEVELS[11].gustEvery === 4);
 check('sawtooth: VII par dips below VI', LEVELS[6].par < LEVELS[5].par);
@@ -54,13 +62,13 @@ check('evening relight deepens IV-VI',
   LEVELS[3].ambient > LEVELS[4].ambient && LEVELS[4].ambient > LEVELS[5].ambient &&
   LEVELS[3].exposure > LEVELS[5].exposure);
 
-// Ripening: green -> blush (2) -> ripe gold (2) -> overripe.
+// Ripening: green -> blush (2) -> ripe gold (3) -> overripe.
 const apple = { ripeAt: 5, height: 'low' };
 check('stage green well before ripeAt', STAGES[stageAt(apple, 0)] === 'green');
 check('stage blush two moves before', STAGES[stageAt(apple, 3)] === 'blush');
-check('stage ripe at ripeAt and ripeAt+1',
-  stageAt(apple, 5) === 2 && stageAt(apple, 6) === 2);
-check('stage overripe after gold window', STAGES[stageAt(apple, 7)] === 'overripe');
+check('stage ripe for three moves from ripeAt',
+  stageAt(apple, 5) === 2 && stageAt(apple, 6) === 2 && stageAt(apple, 7) === 2);
+check('stage overripe after gold window', STAGES[stageAt(apple, 8)] === 'overripe');
 
 let s = createState(1);
 check('fresh state: keeper by cart, no moves, playing',
@@ -177,21 +185,21 @@ sPick.moves = 11; // tree 0: ripeAt 2 overripe, ripeAt 11 ripe -> ripe wins
 const target = pickTarget(sPick, 0);
 check('pickTarget prefers ripe over overripe', target && target.stage === 2 && target.appleIdx === 1);
 
-// ---- sealed depth systems: ablation (defined, not binding) ----
+// ---- depth systems: ablation via rulesOverride ----
 // Crate weight: heavy crate cannot pick a high apple when unsealed.
 let sHeavy = createState(1);
 sHeavy.pos = { x: 2, y: 2 }; sHeavy.moves = 11; // high apple ripeAt 11
 sHeavy.trees[0] = [1]; // only the high apple remains
 sHeavy.crate = [{ ripe: true, stage: 2 }, { ripe: true, stage: 2 }];
 res = applyAction(sHeavy, { type: 'pick', tree: 0 });
-check('sealed crate weight does not bind yet', res.ok);
+check('crate weight off (orchard I) does not bind', res.ok);
 res = applyAction(sHeavy, { type: 'pick', tree: 0 }, { crateWeight: true });
-check('unsealed crate weight blocks high pick when heavy',
+check('crate weight blocks high pick when heavy',
   !res.ok && /too heavy to climb/.test(res.denial), res.denial);
 let sLight = createState(1);
 sLight.pos = { x: 2, y: 2 }; sLight.moves = 11; sLight.trees[0] = [1];
 res = applyAction(sLight, { type: 'pick', tree: 0 }, { crateWeight: true });
-check('unsealed crate weight allows high pick when light', res.ok && res.event.ripe);
+check('crate weight allows high pick when light', res.ok && res.event.ripe);
 
 // Wasp: patrol cell beside the keeper blocks picking when unsealed.
 const waspCell = waspAt(L1, L1.wasps[0], 0); // path[0] = (4,3)
@@ -199,26 +207,52 @@ let sWasp = createState(1);
 sWasp.pos = { x: waspCell.x - 1, y: waspCell.y }; // (3,3) beside tree 2 (3,3)? tree cell; use (4,2)
 sWasp.pos = { x: 4, y: 2 }; // beside tree 1 (4,1) and wasp (4,3)
 res = applyAction(sWasp, { type: 'pick', tree: 1 });
-check('sealed wasp does not bind yet', res.ok);
+check('wasp off (orchard I) does not bind', res.ok);
 res = applyAction(sWasp, { type: 'pick', tree: 1 }, { wasp: true });
-check('unsealed wasp blocks picking beside the keeper',
+check('wasp blocks picking beside the keeper',
   !res.ok && /wasp hovers/.test(res.denial), res.denial);
 let sWaspFar = createState(1);
 sWaspFar.pos = { x: 2, y: 2 };
 res = applyAction(sWaspFar, { type: 'pick', tree: 0 }, { wasp: true });
-check('unsealed wasp allows picking away from patrol', res.ok);
+check('wasp allows picking away from patrol', res.ok);
 
-// Wind: gust shakes overripe apples down when unsealed.
+// Wind: gust shakes overripe + hanging gold down; fresh gold holds.
 let sWind = createState(1);
 sWind.moves = 5; // next wait -> 6 = gustEvery; tree0 apple0 ripeAt2 overripe by t6
 res = applyAction(sWind, { type: 'wait' });
-check('sealed wind does not bind yet', res.ok && res.state.trees[0].includes(0));
+check('wind off (orchard I) does not bind', res.ok && res.state.trees[0].includes(0));
 res = applyAction(sWind, { type: 'wait' }, { wind: true });
-check('unsealed gust shakes overripe fruit down',
+check('gust shakes overripe fruit down',
   res.ok && !res.state.trees[0].includes(0) &&
   res.events.some((e) => e.type === 'gust' && e.fallen >= 1),
   JSON.stringify(res.events));
 check('gust spares unripe fruit', res.state.trees[0].includes(1));
+
+
+// Binding rules in shipped levels: VII weight, VIII wasp, IX wind.
+let sVII = createState(7);
+sVII.pos = { x: 2, y: 2 }; sVII.moves = 3; // tree0 high apple ripeAt 3
+sVII.trees[0] = [0];
+sVII.crate = [{ ripe: true, stage: 2 }, { ripe: true, stage: 2 }];
+res = applyAction(sVII, { type: 'pick', tree: 0 });
+check('VII shipped rule: heavy crate cannot climb', !res.ok && /too heavy/.test(res.denial), res.denial);
+let sVIII = createState(8);
+sVIII.pos = { x: 4, y: 2 }; // wasp path[0] (3,1) diagonal; path at t=3 is (4,2) same cell
+sVIII.moves = 3;
+res = applyAction(sVIII, { type: 'pick', tree: 1 });
+check('VIII shipped rule: wasp on keeper cell blocks pick', !res.ok && /wasp/.test(res.denial), res.denial);
+let sIX = createState(9);
+sIX.moves = 3; // wait -> 4 = gust; tree0 apple0 ripeAt3 hanging gold falls, apple1 ripeAt34 holds
+res = applyAction(sIX, { type: 'wait' });
+check('IX shipped rule: gust shakes hanging gold down',
+  res.ok && !res.state.trees[0].includes(0) && res.state.trees[0].includes(1) &&
+  res.events.some((e) => e.type === 'gust'), JSON.stringify(res.events));
+let sFresh = createState(12);
+sFresh.moves = 11; // wait -> 12 gust; tree3 apple0 ripeAt12 fresh gold holds, tree0 ripeAt3 overripe falls
+res = applyAction(sFresh, { type: 'wait' });
+check('gust spares fresh gold (turned this move)',
+  res.ok && res.state.trees[3].includes(0) && !res.state.trees[0].includes(0),
+  JSON.stringify(res.events));
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

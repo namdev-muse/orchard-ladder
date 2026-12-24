@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.3.0 — bot harness: exact A* solver certifies
+// The Orchard Ladder v0.4.0 — bot harness: exact A* solver certifies
 // par per orchard; seeded random bot clears ~0%; one-strategy
 // bots (always-pick-nearest, never-unload-early, no-input) fail.
 import {
@@ -13,13 +13,14 @@ function check(name, cond, extra) {
 
 // ---- exact A* solver (tests only): shortest winning line ----
 // Admissible heuristic: picks + unloads + travel still owed.
-// (Plain BFS certifying orchard VI took ~80s; a domination-
-// pruned BFS proved unsound — wait successors self-prune, so an
-// earlier configuration cannot replicate later ripeness timing.
-// A* pars cross-checked against BFS on all six orchards.)
+// Clean-pick prune (M4): a bruise pick is dominated by waiting
+// the same move (crate lighter, fruit retained, timing equal),
+// so an optimal clean line always exists; pruning bruise picks
+// keeps XII tractable with the three-move gold window. Parent
+// pointers instead of path copies; f capped at the budget.
 function stateKey(s) {
-  return [s.pos.x, s.pos.y, s.moves, s.deliveredRipe, s.deliveredBruised,
-    s.crate.map((c) => (c.ripe ? 1 : 0)).join(''),
+  return [s.pos.x, s.pos.y, s.moves, s.deliveredRipe,
+    s.crate.length, s.crate.filter((c) => c.ripe).length,
     s.trees.map((t) => t.join('.')).join('|')].join(';');
 }
 function heuristic(level, s) {
@@ -49,7 +50,7 @@ function heuristic(level, s) {
     level.trees.forEach((tree, ti) => {
       for (const idx of s.trees[ti]) {
         const a = tree.apples[idx];
-        if (s.moves - a.ripeAt < 2) ripeAts.push(a.ripeAt);
+        if (s.moves - a.ripeAt < 3) ripeAts.push(a.ripeAt);
       }
     });
     ripeAts.sort((a, b) => a - b);
@@ -59,9 +60,9 @@ function heuristic(level, s) {
   }
   return bound;
 }
-function solve(level) {
+function solve(level, rulesOverride, cap = level.budget) {
   const start = createState(level.n);
-  const heap = [{ s: start, path: [], f: heuristic(level, start) }];
+  const heap = [{ s: start, parent: null, action: null, f: heuristic(level, start) }];
   const best = new Map([[stateKey(start), 0]]);
   const push = (n) => {
     heap.push(n);
@@ -91,21 +92,26 @@ function solve(level) {
     return top;
   };
   while (heap.length) {
-    const { s, path } = pop();
+    const node = pop();
+    const s = node.s;
     if (s.moves > (best.get(stateKey(s)) ?? Infinity)) continue;
-    for (const a of legalActions(s)) {
-      const r = applyAction(s, a);
+    for (const a of legalActions(s, rulesOverride)) {
+      const r = applyAction(s, a, rulesOverride);
       if (!r.ok) continue;
-      if (r.state.status === 'won') return { moves: r.state.moves, path: [...path, a] };
-      if (r.state.status !== 'playing' || r.state.moves > level.budget) continue;
-      // Dead prune: bruised fruit aboard beyond the allowance can
-      // never be unloaded without losing, and quota needs unloads.
-      const bruisedAboard = r.state.crate.filter((c) => !c.ripe).length;
-      if (r.state.deliveredBruised + bruisedAboard > level.maxBruised) continue;
+      if (a.type === 'pick' && !r.event.ripe) continue; // clean-pick prune
+      if (r.state.status === 'won') {
+        const path = [];
+        let cur = { parent: node, action: a };
+        while (cur && cur.action) { path.unshift(cur.action); cur = cur.parent; }
+        return { moves: r.state.moves, path };
+      }
+      if (r.state.status !== 'playing' || r.state.moves > cap) continue;
+      const f = r.state.moves + heuristic(level, r.state);
+      if (f > cap) continue;
       const k = stateKey(r.state);
       if (r.state.moves >= (best.get(k) ?? Infinity)) continue;
       best.set(k, r.state.moves);
-      push({ s: r.state, path: [...path, a], f: r.state.moves + heuristic(level, r.state) });
+      push({ s: r.state, parent: node, action: a, f });
     }
   }
   return null;
@@ -125,6 +131,14 @@ for (const level of LEVELS) {
   for (const a of sol.path) s = applyAction(s, a).state;
   check(`orchard ${level.n} solver line replays to rank S`,
     s.status === 'won' && s.rank === 'S' && s.deliveredBruised === 0);
+}
+
+// ---- ablation: rules-off pars strictly easier VII-XII (M4) ----
+for (const level of LEVELS.slice(6)) {
+  const off = solve(level, {}, level.par - 1);
+  check(`orchard ${level.n} ablation: rules-off wins under par ${level.par}`,
+    !!off && off.moves < level.par, off && off.moves);
+  if (off) console.log(`  orchard ${level.n} rules-off par <= ${off.moves} vs rules-on ${level.par}`);
 }
 
 // ---- seeded random bot ----
@@ -262,7 +276,7 @@ for (const level of LEVELS) {
   })();
   check(`orchard ${level.n} no-input bot fails`, noInput.status === 'lost');
 }
-for (const level of LEVELS.slice(1)) {
+for (const level of LEVELS.slice(1).filter((l) => l.quota % l.crateCap !== 0)) {
   const stubborn = neverUnloadEarly(level);
   check(`orchard ${level.n} never-unload-early bot fails (quota not a crate multiple)`,
     stubborn.status !== 'won', `${stubborn.status}/${stubborn.lostReason} moves=${stubborn.moves}`);
@@ -270,6 +284,41 @@ for (const level of LEVELS.slice(1)) {
 const stubborn1 = neverUnloadEarly(levelByN(1));
 console.log(`  orchard 1 never-unload-early: ${stubborn1.status} in ${stubborn1.moves} moves ` +
   '(quota 3 = one full crate; teaching orchard may legitimately clear)');
+
+// Identity-blind greedy: nearest ripe tree, unload when full or
+// when the crate covers the quota. No regard for height, wasps
+// or gust timing — must lose VII-XII where the systems bind.
+function greedyGold(level) {
+  let s = createState(level.n);
+  let guard = 0;
+  while (s.status === 'playing' && guard++ < 300) {
+    const crateRipe = s.crate.filter((c) => c.ripe).length;
+    let action;
+    if (s.crate.length >= level.crateCap || s.deliveredRipe + crateRipe >= level.quota) {
+      action = adjacent(s.pos, level.cart) && s.crate.length
+        ? { type: 'unload' } : goBeside(level, s, level.cart);
+    } else {
+      const ripeTrees = level.trees
+        .map((t, ti) => ({ t, ti, d: Math.abs(t.x - s.pos.x) + Math.abs(t.y - s.pos.y) }))
+        .filter(({ ti }) => s.trees[ti].some((idx) => {
+          const d = s.moves - level.trees[ti].apples[idx].ripeAt;
+          return d >= 0 && d < 3;
+        }))
+        .sort((a, b) => a.d - b.d);
+      if (!ripeTrees.length) action = { type: 'wait' };
+      else if (adjacent(s.pos, ripeTrees[0].t)) action = { type: 'pick', tree: ripeTrees[0].ti };
+      else action = goBeside(level, s, ripeTrees[0].t);
+    }
+    const r = applyAction(s, action || { type: 'wait' });
+    s = r.ok ? r.state : applyAction(s, { type: 'wait' }).state;
+  }
+  return s;
+}
+for (const level of LEVELS.slice(6)) {
+  const greedy = greedyGold(level);
+  check(`orchard ${level.n} identity-blind greedy-gold bot fails`,
+    greedy.status !== 'won', `${greedy.status}/${greedy.lostReason} moves=${greedy.moves} delivered=${greedy.deliveredRipe}/${level.quota}`);
+}
 
 console.log(`bot: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

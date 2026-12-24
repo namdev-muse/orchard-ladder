@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.3.0 — headless render check: sign-board
+// The Orchard Ladder v0.4.0 — headless render check: sign-board
 // menu over the live orchard, keyboard playthrough of orchard I
 // at par, named denials, orchard III mid-play, settings wiring,
 // size sweep (1280x720 / 2560x1080 / 1080x2340) with screenshots
@@ -23,7 +23,7 @@ const state = () => page.evaluate(() => window.__orchard.state());
 try {
   await game.goto('?unlock=1');
   let s = await state();
-  check('hook reports version 0.3.0', s.version === '0.3.0', s.version);
+  check('hook reports version 0.4.0', s.version === '0.4.0', s.version);
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('.title').isVisible());
   check('twelve orchard cards', await page.locator('.orchard-card').count() === 12);
@@ -134,8 +134,8 @@ try {
   await game.goto('?level=6&unlock=1');
   await page.waitForTimeout(500);
   s = await state();
-  check('orchard VI deep link starts, par 48 quota 8',
-    s.screen === 'play' && s.level === 6 && s.par === 48 && s.quota === 8, JSON.stringify(s));
+  check('orchard VI deep link starts, par 45 quota 8',
+    s.screen === 'play' && s.level === 6 && s.par === 45 && s.quota === 8, JSON.stringify(s));
   // Walk beside the ladder tree (2,1): right, up from (1,3).
   for (const k of ['d', 'w']) {
     await page.keyboard.press(k);
@@ -169,8 +169,30 @@ try {
   await game.goto('?level=8&unlock=1');
   await page.waitForTimeout(500);
   s = await state();
-  check('orchard VIII deep link starts, par 53', s.level === 8 && s.par === 53, JSON.stringify(s));
+  check('orchard VIII deep link starts, par 47, wasp chip live',
+    s.level === 8 && s.par === 47 && s.liveChips === 1, JSON.stringify(s));
   await shotCheck(game, path.join(SHOTS, 'orchard8-1280x720.png'));
+  // M4 rule levels: VII weight chip, IX wind chip + gust countdown,
+  // XII all three live; beside-cart readout at spawn (start is
+  // beside the cart in every orchard).
+  await game.goto('?level=7&unlock=1');
+  await page.waitForTimeout(500);
+  s = await state();
+  check('orchard VII weight chip live, beside cart at spawn',
+    s.level === 7 && s.liveChips === 1 && s.besideCart === true &&
+    /Beside the cart/.test(s.pickReadout), JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'orchard7-1280x720.png'));
+  await game.goto('?level=9&unlock=1');
+  await page.waitForTimeout(500);
+  s = await state();
+  check('orchard IX wind chip live with gust countdown',
+    s.level === 9 && s.liveChips === 1 && s.gustIn === 4, JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'orchard9-1280x720.png'));
+  await game.goto('?level=12&unlock=1');
+  await page.waitForTimeout(500);
+  s = await state();
+  check('orchard XII all three rule chips live',
+    s.level === 12 && s.liveChips === 3 && s.sealedChips === 0, JSON.stringify(s));
 
   // Size sweep: ultrawide + portrait, menu and active play
   // (orchard XII is the widest grid, so it owns the sweep).
