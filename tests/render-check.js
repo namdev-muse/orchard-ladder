@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.1.0 — headless render check: sign-board
+// The Orchard Ladder v0.2.0 — headless render check: sign-board
 // menu over the live orchard, keyboard playthrough of orchard I
 // at par, named denials, orchard III mid-play, settings wiring,
 // size sweep (1280x720 / 2560x1080 / 1080x2340) with screenshots
@@ -23,10 +23,10 @@ const state = () => page.evaluate(() => window.__orchard.state());
 try {
   await game.goto('?unlock=1');
   let s = await state();
-  check('hook reports version 0.1.0', s.version === '0.1.0', s.version);
+  check('hook reports version 0.2.0', s.version === '0.2.0', s.version);
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('.title').isVisible());
-  check('three orchard cards', await page.locator('.orchard-card').count() === 3);
+  check('six orchard cards', await page.locator('.orchard-card').count() === 6);
   check('sealed rule chips on menu',
     await page.locator('#menu-chips .chip.sealed').count() === 3);
   await page.waitForTimeout(700);
@@ -130,21 +130,45 @@ try {
     s.level === 3 && s.moves === 6 && s.status === 'playing' && s.crateRipe === 1, JSON.stringify(s));
   await shotCheck(game, path.join(SHOTS, 'orchard3-1280x720.png'));
 
-  // Size sweep: ultrawide + portrait, menu and active play.
+  // Orchard VI (M2 climax): deep link, evening rows, pick ring.
+  await game.goto('?level=6&unlock=1');
+  await page.waitForTimeout(500);
+  s = await state();
+  check('orchard VI deep link starts, par 48 quota 8',
+    s.screen === 'play' && s.level === 6 && s.par === 48 && s.quota === 8, JSON.stringify(s));
+  // Walk beside the ladder tree (2,1): right, up from (1,3).
+  for (const k of ['d', 'w']) {
+    await page.keyboard.press(k);
+    await page.waitForTimeout(330);
+  }
+  s = await state();
+  check('pick ring targets the adjacent tree in orchard VI',
+    s.moves === 2 && s.pickTarget === 0, JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'orchard6-1280x720.png'));
+  // Orchard IV evening rows for the relight evidence.
+  await game.goto('?level=4&unlock=1');
+  await page.waitForTimeout(500);
+  s = await state();
+  check('orchard IV deep link starts, par 29', s.level === 4 && s.par === 29, JSON.stringify(s));
+  await shotCheck(game, path.join(SHOTS, 'orchard4-1280x720.png'));
+
+  // Size sweep: ultrawide + portrait, menu and active play
+  // (orchard VI is the widest grid, so it owns the sweep).
+  await game.goto('?level=6&unlock=1');
   await page.setViewportSize({ width: 2560, height: 1080 });
   await page.waitForTimeout(600);
-  await shotCheck(game, path.join(SHOTS, 'orchard3-2560x1080.png'));
+  await shotCheck(game, path.join(SHOTS, 'orchard6-2560x1080.png'));
   await game.goto('?unlock=1');
   await page.waitForTimeout(600);
   await shotCheck(game, path.join(SHOTS, 'menu-2560x1080.png'));
   await page.setViewportSize({ width: 1080, height: 2340 });
   await page.waitForTimeout(600);
   await shotCheck(game, path.join(SHOTS, 'menu-1080x2340.png'));
-  await game.goto('?level=3&unlock=1');
+  await game.goto('?level=6&unlock=1');
   await page.waitForTimeout(600);
   s = await state();
-  check('portrait orchard III starts', s.screen === 'play' && s.level === 3);
-  await shotCheck(game, path.join(SHOTS, 'orchard3-1080x2340.png'));
+  check('portrait orchard VI starts', s.screen === 'play' && s.level === 6);
+  await shotCheck(game, path.join(SHOTS, 'orchard6-1080x2340.png'));
 
   check('no console/page errors', game.errors.length === 0, game.errors.join(' | '));
 } finally {

@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.1.0 — smoke tests for the pure sim:
+// The Orchard Ladder v0.2.0 — smoke tests for the pure sim:
 // actions, ripening stages, named free denials, crate/cart
 // verdicts, ranks, dusk/bruised/bare losses, immutability,
 // sealed depth-system ablation (crate weight / wasp / wind).
@@ -13,10 +13,10 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('three orchards at M1', LEVELS.length === 3);
-check('pars 11/16/24', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24]');
-check('budgets 17/22/31', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31]');
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('six orchards at M2', LEVELS.length === 6);
+check('pars 11/16/24/29/43/48', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,43,48]');
+check('budgets 17/22/31/37/50/54', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,50,54]');
 for (const level of LEVELS) {
   check(`orchard ${level.n} quota within apple count`,
     level.quota <= level.trees.reduce((s, t) => s + t.apples.length, 0));
@@ -29,6 +29,20 @@ for (const level of LEVELS) {
   check(`orchard ${level.n} start/cart/trees inside grid`,
     level.trees.every((t) => t.x >= 0 && t.y >= 0 && t.x < level.w && t.y < level.h));
 }
+
+// M2 shape: IV-VI force at least two return trips (quota beyond
+// one crate, never a crate multiple), bruise allowance tightens
+// to none, grids grow, rows relight toward evening.
+for (const level of LEVELS.slice(3)) {
+  check(`orchard ${level.n} quota forces two return trips`,
+    level.quota > level.crateCap && level.quota % level.crateCap !== 0);
+}
+check('bruise allowance tightens IV->VI',
+  LEVELS[3].maxBruised === 1 && LEVELS[4].maxBruised === 0 && LEVELS[5].maxBruised === 0);
+check('grids grow IV-VI', LEVELS[3].w * LEVELS[3].h < LEVELS[5].w * LEVELS[5].h);
+check('evening relight deepens IV-VI',
+  LEVELS[3].ambient > LEVELS[4].ambient && LEVELS[4].ambient > LEVELS[5].ambient &&
+  LEVELS[3].exposure > LEVELS[5].exposure);
 
 // Ripening: green -> blush (2) -> ripe gold (2) -> overripe.
 const apple = { ripeAt: 5, height: 'low' };
@@ -160,7 +174,7 @@ sHeavy.pos = { x: 2, y: 2 }; sHeavy.moves = 11; // high apple ripeAt 11
 sHeavy.trees[0] = [1]; // only the high apple remains
 sHeavy.crate = [{ ripe: true, stage: 2 }, { ripe: true, stage: 2 }];
 res = applyAction(sHeavy, { type: 'pick', tree: 0 });
-check('sealed crate weight does not bind at M1', res.ok);
+check('sealed crate weight does not bind yet', res.ok);
 res = applyAction(sHeavy, { type: 'pick', tree: 0 }, { crateWeight: true });
 check('unsealed crate weight blocks high pick when heavy',
   !res.ok && /too heavy to climb/.test(res.denial), res.denial);
@@ -175,7 +189,7 @@ let sWasp = createState(1);
 sWasp.pos = { x: waspCell.x - 1, y: waspCell.y }; // (3,3) beside tree 2 (3,3)? tree cell; use (4,2)
 sWasp.pos = { x: 4, y: 2 }; // beside tree 1 (4,1) and wasp (4,3)
 res = applyAction(sWasp, { type: 'pick', tree: 1 });
-check('sealed wasp does not bind at M1', res.ok);
+check('sealed wasp does not bind yet', res.ok);
 res = applyAction(sWasp, { type: 'pick', tree: 1 }, { wasp: true });
 check('unsealed wasp blocks picking beside the keeper',
   !res.ok && /wasp hovers/.test(res.denial), res.denial);
@@ -188,7 +202,7 @@ check('unsealed wasp allows picking away from patrol', res.ok);
 let sWind = createState(1);
 sWind.moves = 5; // next wait -> 6 = gustEvery; tree0 apple0 ripeAt2 overripe by t6
 res = applyAction(sWind, { type: 'wait' });
-check('sealed wind does not bind at M1', res.ok && res.state.trees[0].includes(0));
+check('sealed wind does not bind yet', res.ok && res.state.trees[0].includes(0));
 res = applyAction(sWind, { type: 'wait' }, { wind: true });
 check('unsealed gust shakes overripe fruit down',
   res.ok && !res.state.trees[0].includes(0) &&

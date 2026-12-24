@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.1.0 — bot harness: BFS solver certifies
+// The Orchard Ladder v0.2.0 — bot harness: exact A* solver certifies
 // par per orchard; seeded random bot clears ~0%; one-strategy
 // bots (always-pick-nearest, never-unload-early, no-input) fail.
 import {
@@ -11,30 +11,81 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-// ---- BFS solver (tests only): shortest winning line ----
+// ---- exact A* solver (tests only): shortest winning line ----
+// Admissible heuristic: picks + unloads + travel still owed.
+// (Plain BFS certifying orchard VI took ~80s; a domination-
+// pruned BFS proved unsound — wait successors self-prune, so an
+// earlier configuration cannot replicate later ripeness timing.
+// A* pars cross-checked against BFS on all six orchards.)
 function stateKey(s) {
   return [s.pos.x, s.pos.y, s.moves, s.deliveredRipe, s.deliveredBruised,
     s.crate.map((c) => (c.ripe ? 1 : 0)).join(''),
     s.trees.map((t) => t.join('.')).join('|')].join(';');
 }
+function heuristic(level, s) {
+  const crateRipe = s.crate.filter((c) => c.ripe).length;
+  const need = Math.max(0, level.quota - s.deliveredRipe - crateRipe);
+  const unloads = Math.ceil((level.quota - s.deliveredRipe) / level.crateCap);
+  const distCart = Math.max(0,
+    Math.abs(s.pos.x - level.cart.x) + Math.abs(s.pos.y - level.cart.y) - 1);
+  let travel = distCart;
+  if (need > 0) {
+    travel = Infinity;
+    level.trees.forEach((tree, ti) => {
+      if (!s.trees[ti].length) return;
+      const d1 = Math.max(0, Math.abs(s.pos.x - tree.x) + Math.abs(s.pos.y - tree.y) - 1);
+      const d2 = Math.max(0,
+        Math.abs(tree.x - level.cart.x) + Math.abs(tree.y - level.cart.y) - 2);
+      travel = Math.min(travel, d1 + d2);
+    });
+    if (!isFinite(travel)) travel = distCart;
+  }
+  return need + unloads + travel;
+}
 function solve(level) {
-  let frontier = [{ s: createState(level.n), path: [] }];
-  const seen = new Set([stateKey(frontier[0].s)]);
-  for (let d = 0; d <= level.budget; d++) {
-    const next = [];
-    for (const { s, path } of frontier) {
-      for (const a of legalActions(s)) {
-        const r = applyAction(s, a);
-        if (!r.ok) continue;
-        if (r.state.status === 'won') return { moves: r.state.moves, path: [...path, a] };
-        if (r.state.status !== 'playing') continue;
-        const k = stateKey(r.state);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        next.push({ s: r.state, path: [...path, a] });
+  const start = createState(level.n);
+  const heap = [{ s: start, path: [], f: heuristic(level, start) }];
+  const best = new Map([[stateKey(start), 0]]);
+  const push = (n) => {
+    heap.push(n);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (heap[parent].f <= heap[i].f) break;
+      [heap[parent], heap[i]] = [heap[i], heap[parent]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l].f < heap[m].f) m = l;
+        if (r < heap.length && heap[r].f < heap[m].f) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
       }
     }
-    frontier = next;
+    return top;
+  };
+  while (heap.length) {
+    const { s, path } = pop();
+    if (s.moves > (best.get(stateKey(s)) ?? Infinity)) continue;
+    for (const a of legalActions(s)) {
+      const r = applyAction(s, a);
+      if (!r.ok) continue;
+      if (r.state.status === 'won') return { moves: r.state.moves, path: [...path, a] };
+      if (r.state.status !== 'playing' || r.state.moves > level.budget) continue;
+      const k = stateKey(r.state);
+      if (r.state.moves >= (best.get(k) ?? Infinity)) continue;
+      best.set(k, r.state.moves);
+      push({ s: r.state, path: [...path, a], f: r.state.moves + heuristic(level, r.state) });
+    }
   }
   return null;
 }
@@ -43,7 +94,7 @@ const solutions = {};
 for (const level of LEVELS) {
   const sol = solve(level);
   solutions[level.n] = sol;
-  check(`orchard ${level.n} BFS solver wins`, !!sol);
+  check(`orchard ${level.n} A* solver wins`, !!sol);
   check(`orchard ${level.n} solver par certifies ${level.par}`,
     sol && sol.moves === level.par, sol && sol.moves);
   check(`orchard ${level.n} par inside budget with slack`,
