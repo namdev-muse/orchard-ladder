@@ -66,3 +66,22 @@ never-unload-early keeps failing; grids grow to 9x6.
   final wave still 1-2 moves short of a clean clear and the
   ground ring read as a keeper marker. Ring removed (arrow
   only), dusk eased V 50 -> 54 and VI 58 -> 62.
+
+## v0.3.0 — the full twelve (M3)
+
+Orchards VII–XII complete the harvest: The Ladder Rows (VII,
+sawtooth rest, quota 7, par 38, half the fruit high), The Wasp
+Rows (VIII, quota 8, par 53, two patrols), The Wind Rows (IX,
+quota 8, par 55, gust cadence 4), The Heavy Rows (X, quota 10,
+par 68), The Lantern Rows (XI, quota 10, par 61) and The Last
+Rows (XII, quota 10, par 64, three wasps, ripening wave every
+three moves). Hints foreshadow the sealed systems one at a time;
+they bind next milestone. Dusk deepens VII -> XII.
+
+- Solver: admissible ripeness bound (the need-th gold pick cannot
+  start before the need-th earliest ripeAt) plus a dead-bruise
+  prune cut certification of I–VI from ~38s to ~3s with pars
+  unchanged; all twelve pars exact-A* certified, random bot
+  0.00% everywhere, one-strategy bots fail everywhere.
+- Sign-board now carries twelve crate-label cards in four
+  columns.
