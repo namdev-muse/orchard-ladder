@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.4.0 — smoke tests for the pure sim:
+// The Orchard Ladder v0.5.0 — smoke tests for the pure sim:
 // actions, ripening stages, named free denials, crate/cart
 // verdicts, ranks, dusk/bruised/bare losses, immutability,
 // unsealed depth systems (crate weight / wasp / wind).
@@ -13,7 +13,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.4.0', VERSION === '0.4.0', VERSION);
+check('version 0.5.0', VERSION === '0.5.0', VERSION);
 check('twelve orchards at M4', LEVELS.length === 12);
 check('pars certified I-XII', JSON.stringify(LEVELS.map((l) => l.par)) === '[11,16,24,29,38,45,38,47,63,72,72,64]');
 check('budgets I-XII', JSON.stringify(LEVELS.map((l) => l.budget)) === '[17,22,31,37,54,62,50,64,76,86,86,78]');

@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.4.0 — bot harness: exact A* solver certifies
+// The Orchard Ladder v0.5.0 — bot harness: exact A* solver certifies
 // par per orchard; seeded random bot clears ~0%; one-strategy
 // bots (always-pick-nearest, never-unload-early, no-input) fail.
 import {

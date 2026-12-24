@@ -1,4 +1,4 @@
-// The Orchard Ladder v0.4.0 — headless render check: sign-board
+// The Orchard Ladder v0.5.0 — headless render check: sign-board
 // menu over the live orchard, keyboard playthrough of orchard I
 // at par, named denials, orchard III mid-play, settings wiring,
 // size sweep (1280x720 / 2560x1080 / 1080x2340) with screenshots
@@ -23,7 +23,7 @@ const state = () => page.evaluate(() => window.__orchard.state());
 try {
   await game.goto('?unlock=1');
   let s = await state();
-  check('hook reports version 0.4.0', s.version === '0.4.0', s.version);
+  check('hook reports version 0.5.0', s.version === '0.5.0', s.version);
   check('menu first', s.screen === 'menu', s.screen);
   check('menu title visible', await page.locator('.title').isVisible());
   check('twelve orchard cards', await page.locator('.orchard-card').count() === 12);
